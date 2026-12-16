@@ -16,7 +16,8 @@ def engine():
     engine = chess.engine.SimpleEngine.popen_uci(COMMAND, timeout=TIMEOUT_SECONDS)
     try:
         yield engine
-        engine.quit()
+        if not engine.protocol.returncode.done():  # some tests quit themselves
+            engine.quit()
     finally:
         engine.close()  # kills the process if quit did not end it
 

@@ -9,8 +9,8 @@ from chess_engine.uci.__main__ import main
 
 # Both sides may castle either way.
 CASTLING_FEN = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
-# White pawn about to promote.
-PROMOTION_FEN = "8/4P3/8/8/8/8/k7/4K3 w - - 0 1"
+# White pawn about to promote. The black pawn keeps minor promotions from being a dead draw.
+PROMOTION_FEN = "8/4P3/8/8/8/8/k6p/4K3 w - - 0 1"
 MATED_FEN = "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1"
 STALEMATE_FEN = "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"
 # King and knight against king: drawn, but moves are still available.
