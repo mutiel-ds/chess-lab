@@ -36,3 +36,10 @@ def test_new_game_does_not_reseed():
         moves.append(player.select_move(board))
 
     assert moves == expected
+
+
+def test_name_and_seed_identify_the_player():
+    player = RandomPlayer(42)
+
+    assert player.seed == 42
+    assert player.name == "random(seed=42)"

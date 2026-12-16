@@ -82,6 +82,18 @@ def test_finished_position_asks_for_no_move():
     assert record.result == "1-0"
 
 
+def test_each_side_is_asked_for_its_own_moves():
+    # Fool's mate. If one player were asked for both sides, a scripted move would be illegal.
+    white = ScriptedPlayer("f2f3", "g2g4")
+    black = ScriptedPlayer("e7e5", "d8h4")
+
+    record = play_game(white, black)
+
+    assert record.moves == ("f2f3", "e7e5", "g2g4", "d8h4")
+    assert record.result == "0-1"
+    assert record.termination == chess.Termination.CHECKMATE
+
+
 @pytest.mark.parametrize("illegal", ["e2e5", "e7e5", "0000"])
 def test_illegal_move_is_rejected(illegal):
     with pytest.raises(IllegalMoveError, match="scripted"):
