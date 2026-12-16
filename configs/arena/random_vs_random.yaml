@@ -1,0 +1,9 @@
+# Sanity check: two random players must score compatibly with 50 %.
+seed: 20261216
+players:  # the first one is the player under test, the second one the opponent
+  - {type: random}
+  - {type: random}
+openings: openings/openings.epd
+pairs: 200
+claim_draws: true
+control: "sin límite: jugadores sin búsqueda"

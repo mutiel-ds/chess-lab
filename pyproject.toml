@@ -38,3 +38,5 @@ testpaths = ["tests"]
 [tool.mutmut]
 source_paths = ["src/chess_engine/"]
 pytest_add_cli_args_test_selection = ["tests/"]
+# Tests also load these; mutmut runs them from a copy of the tree.
+also_copy = ["scripts/", "openings/", "configs/"]
