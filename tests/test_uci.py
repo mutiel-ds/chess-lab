@@ -300,8 +300,7 @@ def test_error_report_is_a_single_ascii_line():
     lines = talk(FailingPlayer("first\r\nsecond ♞"), "go")
 
     assert len(lines) == 2
-    assert_error(lines[0], "first", "second", "\\u265e")
-    assert lines[0].isascii()
+    assert lines[0] == "info string player spy failed: RuntimeError: first second \\u265e"
 
 
 def test_new_game_exception_is_reported():
@@ -334,6 +333,20 @@ def test_bad_position_is_reported_and_never_searched(command):
     assert_error(lines[0], "position")
     assert lines[1:] == ["bestmove 0000", "readyok"]
     assert not player.boards
+
+
+@pytest.mark.parametrize(
+    ("command", "reason"),
+    [
+        ("position startpos e2e4", "expected startpos or fen, got 'startpos e2e4'"),
+        ("position fen 8/8/8/8/8/8/8/8 w - - 0 1", "impossible position 8/8/8/8/8/8/8/8 w - - 0 1"),
+        ("position startpos moves 0000", "null move in the move list"),
+    ],
+)
+def test_bad_position_report_says_why(command, reason):
+    (line,) = talk(SpyPlayer(), command)
+
+    assert line.startswith(f"info string invalid position: {reason}")
 
 
 @pytest.mark.parametrize("recovery", ["position startpos", "ucinewgame"])
@@ -374,6 +387,15 @@ def test_main_rejects_an_unknown_player(capsys):
 
     assert error.value.code == 2
     assert "stockfish" in capsys.readouterr().err
+
+
+def test_main_help_describes_the_command(capsys):
+    with pytest.raises(SystemExit):
+        run_main(["--help"], "")
+
+    help_text = capsys.readouterr().out
+    assert help_text.startswith("usage: python -m chess_engine.uci ")
+    assert "Command line entry point" in help_text
 
 
 def test_main_uses_the_standard_streams(monkeypatch, capsys):
