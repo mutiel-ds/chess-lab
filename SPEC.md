@@ -25,7 +25,7 @@ Comparaciones siempre a igualdad de cómputo, datos y tiempo por jugada.
 ## 3. Stack
 
 - Python, PyTorch, `python-chess` (reglas, FEN/PGN, UCI). MCTS y resto de piezas propias.
-- `uv`, `ruff`, `pytest`, GitHub Actions (Linux, macOS y Windows).
+- `uv`, `ruff`, `pytest`, `mutmut` (mutation testing), GitHub Actions (Linux, macOS y Windows).
 - W&B para experimentos; Hugging Face Hub para datasets procesados y pesos; GitHub para código y configs. Descargas en bruto de Lichess solo en local.
 - `fastchess` (arena y SPRT), Stockfish (rival y referencia), `lichess-bot` (al final).
 - Código agnóstico al dispositivo (`cuda`, `mps`, `cpu`) y a la plataforma: desarrollo, pruebas **y entrenamiento** deben poder ejecutarse indistintamente en el Mac mini (MPS) o en Windows nativo (CUDA). WSL2 es opcional y nunca un requisito.
@@ -129,6 +129,14 @@ chess-lab/
 | Andamiaje | Claude Code | Repo, CI, configs, scripts, README |
 
 Tests obligatorios: round-trip del encoder, jugadas ilegales siempre enmascaradas, simetrías, partidas completas contra el jugador aleatorio.
+
+**Desarrollo guiado por tests (TDD)**, para cualquier pieza y quien la implemente:
+
+1. Claude escribe primero los tests (en Núcleo los escribe Claude y el autor los revisa; en Estructura y Andamiaje, la sesión que implementa). Van en un commit propio, antes de la implementación, y deben fallar.
+2. Después se implementa hasta que pasan, sin debilitar los tests. Si un test estaba mal, se corrige en un commit aparte y se explica en el PR.
+3. Los tests comprueban comportamiento y contratos, no detalles internos.
+
+**Mutation testing con `mutmut`**: mide si los tests detectan cambios en el código. Se ejecuta en local (Linux, macOS y Windows; en Windows es más lento) y en CI. Cada PR que toca `src/` indica los mutantes supervivientes del código que cambia y, para cada uno, si se mata con un test nuevo o por qué es equivalente. El umbral mínimo de puntuación se fijará tras medir la línea base (ver `docs/decisions/0004`).
 
 ## 9. Hitos
 

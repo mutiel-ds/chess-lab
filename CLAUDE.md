@@ -9,12 +9,14 @@ El objetivo del proyecto es que yo aprenda, no solo obtener código.
 - **Núcleo** (encoder y máscara de jugadas, `TargetBuilder` y loss, PUCT/MCTS, bucle de self-play): no escribas la implementación salvo que te lo pida. Explica el concepto, propón la interfaz y los tests, y revisa lo que escriba yo.
 - **Estructura** (backbone y cabezas, dataset, arena, alfa-beta de referencia, adaptador UCI): escribe tú; explícame las decisiones no triviales.
 - **Andamiaje** (CI, configs, scripts, README): hazlo directamente.
+- **TDD siempre**: primero los tests (los escribe Claude, también en Núcleo), en un commit propio y en rojo; después la implementación. Nunca se debilita un test para que pase.
 - Si dudas del nivel de una tarea, pregunta.
 - Si ves un error, un riesgo o una decisión de diseño discutible, dilo aunque no te lo pregunte.
 
 ## Reglas técnicas
 
-- Python con `uv`; formato y lint con `ruff`; tests con `pytest`. CI en Linux, macOS y Windows.
+- Python con `uv`; formato y lint con `ruff`; tests con `pytest`; mutation testing con `mutmut` (en local y en CI). CI en Linux, macOS y Windows.
+- Cada PR que toca `src/` informa de los mutantes supervivientes del código cambiado: matarlos con un test o justificar que son equivalentes.
 - PyTorch, código agnóstico al dispositivo (`cuda`, `mps`, `cpu`); nada de `.cuda()` directo.
 - Todo (desarrollo, pruebas y entrenamiento) debe funcionar en Mac mini y en Windows nativo; WSL2 nunca puede ser requisito. Usa `pathlib`, scripts en Python o tareas de `uv` (no solo-bash) y rutas de binarios externos por configuración.
 - Piezas intercambiables por contrato (`Encoder`, `Backbone`, `PolicyHead`, `ValueHead`, `TargetBuilder`, `Search`). Todo `Backbone` devuelve `[B, 64, d]`.
