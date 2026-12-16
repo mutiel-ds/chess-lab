@@ -1,0 +1,35 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Data and weights live outside Git (Hugging Face Hub). Leading slash keeps
+# src/chess_engine/data/ tracked.
+/data/
+/checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+
+# Raw game dumps
+*.pgn
+*.pgn.zst
+!tests/fixtures/**/*.pgn
+
+# Experiment tracking
+/wandb/
+
+# Local tooling
+.env
+.claude/settings.local.json
+.claude/worktrees/
+.DS_Store
+Thumbs.db
