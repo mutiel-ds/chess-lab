@@ -63,10 +63,17 @@ def test_loader_skips_blank_lines(tmp_path):
     assert load_openings(path) == [chess.STARTING_FEN]
 
 
-@pytest.mark.parametrize("content", ["", "not a fen\n", "8/8/8/8/8/8/8/8 w - - 0 1\n"])
-def test_loader_rejects_empty_or_invalid_files(tmp_path, content):
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("", "No openings"),
+        ("not a fen\n", "fen"),
+        ("8/8/8/8/8/8/8/8 w - - 0 1\n", "Invalid opening position"),
+    ],
+)
+def test_loader_rejects_empty_or_invalid_files(tmp_path, content, message):
     path = tmp_path / "o.epd"
     path.write_text(content, encoding="utf-8")
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=message):
         load_openings(path)

@@ -101,13 +101,12 @@ def analyze(pair_points: Sequence[float]) -> PairStats:
                 elo_from_score(score), elo_from_score(low), elo_from_score(high), "wilson"
             )
         else:
-            # Keep the bounds opposite to the end(s) reached.
-            keep_lower = touches_one and low > 0
-            keep_upper = touches_zero and high < 1
+            # Keep the bounds opposite to the end(s) reached. A score of 1 never
+            # touches zero (nor 0 one), so these Wilson ends are never 0 or 1.
             elo = EloEstimate(
                 None,
-                elo_from_score(low) if keep_lower else None,
-                elo_from_score(high) if keep_upper else None,
+                elo_from_score(low) if touches_one else None,
+                elo_from_score(high) if touches_zero else None,
                 "wilson",
             )
     return PairStats(n, counts, score, low, high, elo)

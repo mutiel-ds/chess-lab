@@ -19,12 +19,12 @@ def test_pentanomial_counts_pairs_from_zero_to_two_points():
 
 @pytest.mark.parametrize("bad", [-0.5, 0.25, 2.5])
 def test_impossible_pair_points_are_rejected(bad):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="A pair is worth"):
         pentanomial([1, bad])
 
 
 def test_no_pairs_is_rejected():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="^No pairs to analyze$"):
         analyze([])
 
 
@@ -38,7 +38,7 @@ def test_elo_from_score(score, expected):
 
 @pytest.mark.parametrize("score", [0.0, 1.0, -0.1, 1.1])
 def test_elo_is_undefined_outside_the_open_interval(score):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Elo is undefined"):
         elo_from_score(score)
 
 
@@ -77,6 +77,17 @@ def test_wilson_interval_of_a_zero_score():
 
     assert low == 0.0
     assert high == pytest.approx(Z**2 / (10 + Z**2))
+
+
+def test_an_even_score_is_not_a_negative_zero():
+    assert math.copysign(1, elo_from_score(0.5)) == 1
+
+
+def test_wilson_ends_at_a_perfect_or_zero_score_are_exact():
+    # Rounding leaves these a few ulps off for some sample sizes.
+    for n in range(1, 200):
+        assert wilson_interval(0.0, n)[0] == 0.0
+        assert wilson_interval(1.0, n)[1] == 1.0
 
 
 def test_winning_every_pair_gives_only_a_lower_bound():

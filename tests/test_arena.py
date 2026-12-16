@@ -92,9 +92,12 @@ def test_openings_are_cycled_in_order():
     assert (result.player_a, result.player_b) == ("random(seed=0)", "random(seed=1)")
 
 
-@pytest.mark.parametrize(("openings", "pairs"), [([], 1), ([chess.STARTING_FEN], 0)])
-def test_empty_match_is_rejected(openings, pairs):
-    with pytest.raises(ValueError):
+@pytest.mark.parametrize(
+    ("openings", "pairs", "message"),
+    [([], 1, "^A match needs at least one opening$"), ([chess.STARTING_FEN], 0, "one pair, got 0")],
+)
+def test_empty_match_is_rejected(openings, pairs, message):
+    with pytest.raises(ValueError, match=message):
         run_match(RandomPlayer(0), RandomPlayer(1), openings, pairs=pairs)
 
 
@@ -112,8 +115,18 @@ def test_pgn_keeps_opening_colours_moves_and_termination():
     assert [g.headers["Result"] for g in games[:2]] == ["1-0", "0-1"]
     assert [g.headers["Round"] for g in games[:2]] == ["1.1", "1.2"]
     assert games[0].headers["Termination"] == "checkmate"
+    assert {g.headers["Event"] for g in games} == {"chess-lab arena"}
     for game, record in zip(games, ok.games + custom.games, strict=True):
         assert not game.errors
         assert game.board().fen() == record.start_fen
         assert tuple(m.uci() for m in game.mainline_moves()) == record.moves
         assert game.headers["Result"] == record.result
+
+
+def test_pgn_spells_out_multiword_terminations():
+    a = ScriptedPlayer("a", *["g1f3", "f3g1"] * 2, *["g8f6", "f6g8"] * 2)
+    b = ScriptedPlayer("b", *["g8f6", "f6g8"] * 2, *["g1f3", "f3g1"] * 2)
+
+    pgn = to_pgn(run_match(a, b, [chess.STARTING_FEN], pairs=1))
+
+    assert pgn.count('[Termination "threefold repetition"]') == 2
