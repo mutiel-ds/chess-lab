@@ -45,11 +45,12 @@ def test_each_opening_is_played_with_both_colours():
 
 
 def test_points_are_counted_for_the_first_player():
-    a, b = double_winner()
+    # The winner is now the second player: black in game one, white in game two.
+    loser = ScriptedPlayer("loser", "f2f3", "g2g4", "g7g5", "f7f5")
+    winner = ScriptedPlayer("winner", "e7e5", "d8h4", "e2e4", "b1c3", "d1h5")
 
-    result = run_match(b, a, [chess.STARTING_FEN], pairs=1)
+    result = run_match(loser, winner, [chess.STARTING_FEN], pairs=1)
 
-    # b now plays white first, so it needs a's script and loses both games.
     assert result.pairs[0].points == 0
     assert result.wdl == (0, 0, 2)
 
