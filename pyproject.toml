@@ -6,10 +6,14 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
-dependencies = ["chess", "numpy"]
+dependencies = ["chess>=2.0,<3", "numpy>=2.0"]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "mutmut>=3.10.0",
+    "pytest",
+    "ruff",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
@@ -26,3 +30,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.mutmut]
+source_paths = ["src/chess_engine/"]
+pytest_add_cli_args_test_selection = ["tests/"]

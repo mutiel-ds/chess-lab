@@ -33,3 +33,6 @@ build/
 .claude/worktrees/
 .DS_Store
 Thumbs.db
+
+# mutmut
+mutants/

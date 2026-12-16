@@ -44,7 +44,7 @@ Recoge las decisiones tomadas antes de escribir código, para no tener que recon
 - **Decisión**: policy de 64×64 logits origen-destino (subpromociones aparte); value de 3 clases (victoria, tablas, derrota). Las jugadas ilegales se enmascaran antes del softmax.
 - **Alternativas**: codificación 8×8×73 de AlphaZero; value escalar en [-1, 1].
 - **Por qué**: origen-destino encaja con la salida por casilla `[B, 64, d]`; WDL distingue tablas de igualdad incierta y se calibra mejor.
-- **Subpromociones**: propuesta en 0002.
+- **Subpromociones**: decidido en 0002 (72 índices extra).
 
 ## 7. Objetivos de entrenamiento y datos
 
@@ -71,7 +71,6 @@ Recoge las decisiones tomadas antes de escribir código, para no tener que recon
 
 ## Decisiones abiertas (heredadas de `SPEC.md` §10)
 
-- Subpromociones: propuesta en 0002.
 - Tratamiento de duplicados en train (opción a, b o c).
 - Presupuesto máximo de nube.
 - Umbrales de Elo por hito.

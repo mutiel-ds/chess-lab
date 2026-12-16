@@ -1,7 +1,7 @@
 # 0003 — Contrato `Player` y bucle de partida
 
 - Fecha: 2026-12-16
-- Estado: **propuesta** (pendiente de aprobación del autor)
+- Estado: aceptada (2026-12-16)
 - Relacionada: `SPEC.md` §4, §6 y §9
 
 ## 1. `Player` es un `typing.Protocol`

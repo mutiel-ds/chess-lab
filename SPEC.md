@@ -41,7 +41,7 @@ Cada pieza cumple un contrato fijo y se elige por YAML.
 |---|---|---|
 | `Encoder` | tablero → `numpy.float32` `[20, 8, 8]` (lote: `[B, 20, 8, 8]`); la conversión a tensor la hace el dataloader | 20 planos, sin historial, orientado desde quien mueve (espejo vertical) |
 | `Backbone` | tensor → `[B, 64, d]` | ResNet pequeña (6 bloques, 64 filtros); luego transformer |
-| `PolicyHead` | `[B, 64, d]` → logits `[B, 4168]` | origen-destino 64×64 + 72 índices de subpromoción (propuesta, ver `docs/decisions/0002`) |
+| `PolicyHead` | `[B, 64, d]` → logits `[B, 4168]` | origen-destino 64×64 + 72 índices de subpromoción (ver `docs/decisions/0002`) |
 | `ValueHead` | `[B, 64, d]` → (victoria, tablas, derrota) | WDL de 3 clases |
 | `TargetBuilder` | datos de partida → objetivos | `λ·eval_stockfish + (1−λ)·resultado`, λ=0,5 |
 | `Search` | posición + red → jugada | sin búsqueda, MCTS (PUCT) |
@@ -142,7 +142,6 @@ Primer entregable: hito 1 con CI en verde.
 
 ## 10. Decisiones abiertas
 
-- Subpromociones: cabeza adicional o índices extra en la salida origen-destino. Propuesta en `docs/decisions/0002` (72 índices extra), pendiente de aprobar.
 - Tratamiento de duplicados en train (opción a, b o c de 5.1), por experimento.
 - Presupuesto máximo de nube (si lo hay).
 - Umbrales de Elo objetivo por hito, tras medir velocidad real de la 5080.
