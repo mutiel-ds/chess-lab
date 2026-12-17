@@ -23,6 +23,16 @@ uv run ruff format --check
 uv run pytest
 ```
 
+Mutation testing (lento; ver `docs/decisions/0004`):
+
+```
+uv run mutmut run
+uv run python scripts/mutation_report.py
+```
+
+En Windows, usa `uv run mutmut run --max-children 2`: con el paralelismo por defecto
+aparecen timeouts falsos.
+
 ## Arena
 
 ```
