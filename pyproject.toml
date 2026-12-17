@@ -34,9 +34,14 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "external: needs real binaries (fastchess, Stockfish); skipped when they are not configured",
+]
 
 [tool.mutmut]
 source_paths = ["src/chess_engine/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 # Tests also load these; mutmut runs them from a copy of the tree.
-also_copy = ["scripts/", "openings/", "configs/"]
+also_copy = ["scripts/", "openings/", "configs/", ".gitignore", "pyproject.toml"]
+# Real binaries (fastchess, Stockfish) are not available to the mutated copy of the tree.
+pytest_add_cli_args = ["-m", "not external"]

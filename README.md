@@ -5,7 +5,7 @@ Los objetivos, la arquitectura y los hitos están en [`SPEC.md`](SPEC.md); las d
 [`docs/decisions/`](docs/decisions/).
 
 Estado: hito 1 (base) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
-una arena y un adaptador UCI.
+una arena, un adaptador UCI y un envoltorio de `fastchess` para medir contra Stockfish.
 
 ## Instalación
 
@@ -43,20 +43,83 @@ uv run python scripts/arena.py configs/arena/random_vs_random.yaml
 Juega cada apertura con los colores cambiados y deja el PGN y el resumen (pentanomial, Elo e IC 95 %)
 en `results/`. Ver [`docs/decisions/0006`](docs/decisions/0006-arena-y-estadistica.md).
 
+## Binarios externos (Stockfish y fastchess)
+
+Los binarios no van en el repo ni tienen ruta fija: se localizan por configuración.
+
+1. Copia `configs/local.example.yaml` a `configs/local.yaml` (ignorado por Git) y pon las rutas:
+
+   ```yaml
+   # Windows (barras normales, o comillas simples si usas contrabarras)
+   stockfish: C:/Users/tu-usuario/herramientas/stockfish/stockfish-windows-x86-64-avx2.exe
+   fastchess: C:/Users/tu-usuario/herramientas/fastchess/fastchess.exe
+
+   # macOS (Homebrew o una descarga; "~" se expande)
+   # stockfish: /opt/homebrew/bin/stockfish
+   # fastchess: ~/herramientas/fastchess/fastchess
+   ```
+
+2. Alternativa o refuerzo: las variables de entorno `CHESS_LAB_STOCKFISH` y `CHESS_LAB_FASTCHESS`
+   tienen prioridad sobre el fichero.
+3. Los tests que necesitan los binarios reales llevan el marcador `external` y se saltan solos si no
+   están configurados (así el CI y `mutmut` no los ejecutan). En local:
+
+   ```
+   uv run pytest -m external
+   ```
+
+Si falta una ruta o el fichero no existe, el error dice qué variable o qué clave hay que poner.
+
+## Partidas con fastchess
+
+```
+uv run python scripts/fastchess_match.py configs/fastchess/equivalence_ab2_vs_ab3.yaml
+uv run python scripts/fastchess_match.py <config> --dry-run     # solo imprime la línea de comandos
+```
+
+Lanza `fastchess` (con `subprocess`, sin `shell`), lee el PGN que escribe y calcula la estadística por
+pares con `eval/stats.py`, igual que la arena. Deja `games.pgn`, `summary.txt`, `fastchess.log` y
+`command.txt` en `results/<config>/`. Para comparar dos PGN partida a partida (arena contra
+`fastchess`): `uv run python scripts/compare_games.py <pgn arena> <pgn fastchess> --player ab2`.
+Decisiones y resultados de la comparación en
+[`docs/decisions/0008`](docs/decisions/0008-fastchess-y-calibracion.md).
+
 ## Resultados
 
-Todavía no hay mediciones del motor; las filas son el control de cordura de la arena y la primera
-medición de la escalera de rivales (alfa-beta de referencia contra aleatorio).
+Todavía no hay mediciones del motor de red neuronal. Las filas son el control de cordura de la arena,
+la escalera de rivales baratos (alfa-beta de referencia contra aleatorio) y la calibración del
+alfa-beta contra Stockfish.
 
 | Versión | Rival | Partidas | Control | Resultado | Puntuación e IC 95 % |
 |---|---|---|---|---|---|
 | aleatorio | aleatorio | 400 | sin búsqueda | W20 D348 L32 | 48,50 % (46,71 % a 50,29 %) |
 | alfa-beta `21e89e1` | aleatorio | 240 (120 pares, 240 distintas) | alfa-beta d=3 + quiescencia; aleatorio sin búsqueda; sin límite de tiempo | W240 D0 L0 | 100,00 % (96,90 % a 100,00 %, Wilson); Elo no definido, cota inferior +597,9 |
+| alfa-beta d=2 | alfa-beta d=3 | 80 (40 pares; arena y `fastchess` dan las 80 partidas idénticas) | con quiescencia; reloj 300+5 sin efecto | W0 D71 L9 | 44,38 % (40,71 % a 48,04 %); Elo −39,3 (−65,3 a −13,6) |
+| alfa-beta d=3 | Stockfish 19, `UCI_Elo`=1320 | 200 (100 pares) | alfa-beta 900+5 (ignora el reloj); Stockfish 10+0.1, `Threads`=1, `Hash`=16; 4 partidas en paralelo | W58 D2 L140 | 29,50 % (23,40 % a 35,60 %); Elo −151,3 (−206,0 a −103,0): ≈ 1169 (1114 a 1217) en la escala `UCI_Elo` |
+| alfa-beta d=4 | Stockfish 19, `UCI_Elo`=1320 | 100 (50 pares) | igual, 6 partidas en paralelo | W31 D5 L64 | 33,50 % (25,00 % a 42,00 %); Elo −119,1 (−190,8 a −56,1): ≈ 1201 (1129 a 1264) en la escala `UCI_Elo` |
 
-Reproducir la segunda fila (unos 9,5 minutos en Windows, semilla 20261217):
+**Cómo leer las filas de Stockfish**: la escala `UCI_Elo` de Stockfish se calibró contra otros motores
+a un control largo (la documentación habla de 120 s + 1 s) y anclada a CCRL 40/4; aquí se juega a un
+control mucho más corto contra un solo rival, en el extremo bajo de la escala. El «≈ 1169» es
+`1320` más la diferencia medida: **una referencia, no un Elo absoluto** (ni FIDE, ni Lichess, ni CCRL).
+Stockfish con límite de fuerza no tiene semilla, así que repetir el comando da otra muestra. d=3 y d=4
+no se distinguen: los intervalos se solapan. Detalle y limitaciones en
+[`docs/decisions/0008`](docs/decisions/0008-fastchess-y-calibracion.md).
+
+Reproducir (Windows, 24 hilos; `fastchess` y Stockfish configurados como se explica arriba):
 
 ```
+# alfa-beta d=3 contra aleatorio: 9,5 min, semilla 20261217
 uv run python scripts/arena.py configs/arena/random_vs_alphabeta.yaml
+
+# equivalencia arena y fastchess: 4 min 26 s la arena, 74 s fastchess, y la comparación
+uv run python scripts/arena.py configs/arena/equivalence_ab2_vs_ab3.yaml
+uv run python scripts/fastchess_match.py configs/fastchess/equivalence_ab2_vs_ab3.yaml
+uv run python scripts/compare_games.py results/equivalence/arena/games.pgn results/equivalence/fastchess/games.pgn --player ab2
+
+# calibración contra Stockfish: 17 min (d=3) y 12 min (d=4)
+uv run python scripts/fastchess_match.py configs/fastchess/calibration_ab_d3_vs_sf1320.yaml
+uv run python scripts/fastchess_match.py configs/fastchess/calibration_ab_d4_vs_sf1320.yaml
 ```
 
 ## Licencia
