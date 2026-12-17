@@ -3,6 +3,7 @@
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from chess_engine.players.alphabeta import AlphaBetaPlayer
 from chess_engine.players.base import Player
 from chess_engine.players.random_player import RandomPlayer
 
@@ -11,9 +12,14 @@ def _random(default_seed: int, *, seed: int | None = None) -> Player:
     return RandomPlayer(default_seed if seed is None else seed)
 
 
+def _alphabeta(_default_seed: int, *, depth: int = 3, quiescence: bool = True) -> Player:
+    # The search is deterministic: there is no seed to use.
+    return AlphaBetaPlayer(depth=depth, quiescence=quiescence)
+
+
 # A factory receives the seed derived from the experiment seed, plus the options
 # of the config entry as keyword arguments.
-FACTORIES: dict[str, Callable[..., Player]] = {"random": _random}
+FACTORIES: dict[str, Callable[..., Player]] = {"random": _random, "alphabeta": _alphabeta}
 
 
 def create_player(spec: Mapping[str, Any], default_seed: int) -> Player:

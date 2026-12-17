@@ -62,12 +62,14 @@ def order_moves(board: chess.Board, moves: list[chess.Move]) -> list[chess.Move]
 
 
 def _is_automatic_draw(board: chess.Board) -> bool:
-    """Draws that end the game although there are legal moves."""
-    return (
-        board.is_insufficient_material()
-        or board.is_seventyfive_moves()
-        or board.is_fivefold_repetition()
-    )
+    """Draws that end the game, or that the arena claims, although there are legal moves.
+
+    The threefold repetition and the fifty-move rule must be claimed in the real
+    game, but ``play_game(claim_draws=True)`` and ``fastchess`` claim them as soon
+    as they happen, so the search scores them as draws. The fivefold repetition and
+    the seventy-five-move rule are implied by them.
+    """
+    return board.is_insufficient_material() or board.is_fifty_moves() or board.is_repetition(3)
 
 
 class AlphaBetaPlayer:
@@ -81,8 +83,9 @@ class AlphaBetaPlayer:
     balance. This also applies when it is in check: check evasions that are not
     captures are not searched below the nominal depth.
 
-    Threefold repetition and the fifty-move rule are not scored as draws, matching
-    ``play_game``, which does not claim them. There is no transposition table.
+    A position that occurs for the third time (the move stack of the board counts)
+    or that completes the fifty-move rule is scored as a draw, as the arena claims
+    those draws. There is no transposition table.
     """
 
     name: str

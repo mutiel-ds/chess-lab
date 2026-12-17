@@ -17,7 +17,7 @@ por material nunca se usa como señal de entrenamiento.
   escala.
 - Mate: `±(100000 − ply)`, así prefiere el mate más corto y retrasa el que recibe.
 - Tablas (0): ahogado, material insuficiente, 75 jugadas y quíntuple repetición, las mismas que
-  terminan una partida en `play_game`. La triple repetición y las 50 jugadas no se puntúan.
+  terminan una partida en `play_game`. (Ver la actualización del final: la triple repetición y las 50 jugadas también se puntúan.)
 
 ## 3. Quiescencia: activada por defecto
 
@@ -60,3 +60,20 @@ Una jugada a profundidad 3 en Windows nativo (CPU, un hilo, Python 3.13):
 | *Kiwipete* (muy táctica) | no | 2304 | 0,07 s |
 
 Son tiempos de una sola máquina, orientativos; no miden fuerza de juego.
+
+## Actualización (2026-12-17): tablas reclamables
+
+- **Cambio**: dentro de la búsqueda, una posición que aparece por **tercera vez** (contando el
+  historial real de la partida, porque el jugador recibe la pila de jugadas) o con la **regla de 50
+  jugadas** cumplida (`halfmove_clock >= 100`) vale 0. Un mate en esa misma jugada sigue ganando.
+- **Por qué**: la arena reclama estas tablas en cuanto se producen (como `fastchess`, nota 0006). Con
+  la versión anterior el alfa-beta no las veía: yendo ganando podía repetir y regalar medio punto, y
+  yendo perdiendo no buscaba la repetición que lo salvaba.
+- **Alternativa**: mantener la regla original (solo las tablas automáticas). Descartada porque
+  falsea la medición: el rival jugaría peor de lo que su evaluación permite en el entorno donde se
+  le mide.
+- **Consecuencias**: la regla de 75 jugadas y la quíntuple repetición quedan subsumidas (ya se ha
+  reclamado antes), aunque se conservan por si se juega sin reclamar. El valor de una posición ya no
+  depende solo de ella sino del camino (sin tabla de transposiciones no hay problema, pero habrá
+  que tenerlo en cuenta si se añade). El test de 75 jugadas con reloj 148 ya no es válido y se
+  corrigió en un commit aparte.

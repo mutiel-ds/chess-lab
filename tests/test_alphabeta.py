@@ -195,9 +195,11 @@ def test_insufficient_material_is_a_draw():
     assert search(fen, depth=1)[1] == 0
 
 
-@pytest.mark.parametrize(("clock", "value"), [(148, -400), (149, 0)])
-def test_seventy_five_move_rule_is_a_draw(clock, value):
-    # A rook against a queen: every quiet move reaches the limit at clock 149.
+@pytest.mark.parametrize(("clock", "value"), [(98, -400), (99, 0)])
+def test_fifty_move_rule_is_a_draw_for_every_quiet_move(clock, value):
+    # A rook against a queen: every quiet move reaches the limit at clock 99. The
+    # seventy-five-move rule can no longer be reached by the search, because the
+    # fifty-move rule is claimed (and scored as a draw) first.
     fen = f"4k3/8/8/8/8/8/q7/4K2R w - - {clock} 100"
 
     assert search(fen, depth=1)[1] == value
@@ -223,6 +225,70 @@ def test_uses_the_game_history_to_find_fivefold_repetition():
     assert move.uci() == "c6b8"
     assert player.last_search is not None
     assert player.last_search.value == 0
+
+
+def board_after(fen: str, *ucis: str) -> chess.Board:
+    board = chess.Board(fen)
+    for uci in ucis:
+        board.push_uci(uci)
+    return board
+
+
+# Claimable draws: the arena claims them, so the search must score them as draws.
+
+# Black to move, then a rook shuffles a2-a1 and a king e8-d8. Seven plies in, the
+# rook is on a1 and a1a2 would repeat the first position for the third time.
+ROOK_SHUFFLE = ["e8d8", "a2a1", "d8e8", "a1a2"]
+
+
+def test_winning_side_avoids_the_threefold_repetition():
+    board = board_after("4k3/8/8/8/8/8/R7/4K3 b - - 0 1", *(ROOK_SHUFFLE * 2)[:-1])
+    assert not board.is_game_over()
+    assert chess.Move.from_uci("a1a2") in board.legal_moves
+    player = AlphaBetaPlayer(depth=1, quiescence=False)
+
+    move = player.select_move(board)
+
+    assert move.uci() != "a1a2"  # the first move in UCI order, and a draw
+    assert player.last_search is not None
+    assert player.last_search.value == 500
+
+
+def test_the_second_occurrence_is_not_a_draw():
+    board = board_after("4k3/8/8/8/8/8/R7/4K3 b - - 0 1", *ROOK_SHUFFLE[:-1])
+
+    assert AlphaBetaPlayer(depth=1, quiescence=False).select_move(board).uci() == "a1a2"
+
+
+def test_losing_side_seeks_the_threefold_repetition():
+    # Black is a queen down and can complete the third occurrence of the start position.
+    cycle = ["b1c3", "b8c6", "c3b1", "c6b8"]
+    board = board_after("1n2k3/8/8/8/8/8/8/QN2K3 w - - 0 1", *(cycle * 2)[:-1])
+    assert not board.is_game_over()
+    player = AlphaBetaPlayer(depth=1, quiescence=False)
+
+    move = player.select_move(board)
+
+    assert move.uci() == "c6b8"  # c6a5 comes first in UCI order
+    assert player.last_search is not None
+    assert player.last_search.value == 0
+
+
+@pytest.mark.parametrize(("clock", "value"), [(98, 600), (99, 600)])
+def test_winning_side_avoids_the_fifty_move_rule(clock, value):
+    # Quiet moves at clock 99 reach 100 and draw; a pawn move resets the clock.
+    fen = f"4k3/8/8/8/8/8/R6P/4K3 w - - {clock} 100"
+
+    move, score = search(fen, depth=1, quiescence=False)
+
+    assert score == value
+    assert move == ("a2a1" if clock == 98 else "h2h3")
+
+
+def test_mate_on_the_hundredth_half_move_still_wins():
+    fen = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 99 100"
+
+    assert search(fen, depth=1) == ("a1a8", MATE_SCORE - 1)
 
 
 # --- Material and tactics ----------------------------------------------------------------

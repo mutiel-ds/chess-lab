@@ -1,6 +1,8 @@
 import chess
 import pytest
 
+from chess_engine import players
+from chess_engine.players import AlphaBetaPlayer
 from chess_engine.players.registry import create_player
 
 
@@ -40,3 +42,31 @@ def test_spec_is_not_modified():
 def test_bad_specs_are_rejected(spec, message):
     with pytest.raises(ValueError, match=message):
         create_player(spec, default_seed=1)
+
+
+def test_alphabeta_defaults():
+    player = create_player({"type": "alphabeta"}, default_seed=1)
+
+    assert isinstance(player, AlphaBetaPlayer)
+    assert (player.depth, player.quiescence) == (3, True)
+    assert player.name == "alphabeta(d=3,q=1)"
+
+
+def test_alphabeta_options():
+    player = create_player({"type": "alphabeta", "depth": 2, "quiescence": False}, default_seed=1)
+
+    assert (player.depth, player.quiescence) == (2, False)
+
+
+def test_alphabeta_does_not_take_a_seed():
+    with pytest.raises(ValueError, match="Invalid options"):
+        create_player({"type": "alphabeta", "seed": 1}, default_seed=1)
+
+
+def test_alphabeta_invalid_depth_is_a_value_error():
+    with pytest.raises(ValueError, match="depth"):
+        create_player({"type": "alphabeta", "depth": 0}, default_seed=1)
+
+
+def test_alphabeta_is_exported():
+    assert players.AlphaBetaPlayer is AlphaBetaPlayer
