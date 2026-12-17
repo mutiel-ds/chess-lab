@@ -262,6 +262,7 @@ def run_fastchess(
         RuntimeError: fastchess failed or wrote no games.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = output_dir.resolve()
     pgn = output_dir / "games.pgn"
     pgn.unlink(missing_ok=True)  # never read the games of a previous run
     command = build_command(binary, config, pgn)
@@ -269,8 +270,15 @@ def run_fastchess(
         subprocess.list2cmdline(command) + "\n", encoding="utf-8", newline="\n"
     )
 
+    # cwd: fastchess leaves a config.json in its working directory when it exits.
     completed = subprocess.run(
-        command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+        cwd=output_dir,
     )
     log = _ANSI.sub("", completed.stdout + completed.stderr)
     (output_dir / "fastchess.log").write_text(log, encoding="utf-8", newline="\n")

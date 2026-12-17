@@ -42,3 +42,6 @@ mutants/
 
 # Local paths of external binaries (see configs/local.example.yaml)
 configs/local.yaml
+
+# fastchess leaves this in its working directory
+config.json
