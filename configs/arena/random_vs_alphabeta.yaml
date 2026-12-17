@@ -1,0 +1,11 @@
+# First strength measurement: the reference alpha-beta (default depth 3 with quiescence)
+# against the random player. The random player is not deterministic, so games from the
+# same opening differ.
+seed: 20261217
+players:  # the first one is the player under test, the second one the opponent
+  - {type: alphabeta}
+  - {type: random}
+openings: openings/openings.epd
+pairs: 120
+claim_draws: true
+control: "alfa-beta d=3 + quiescencia; aleatorio sin búsqueda; sin límite de tiempo"
