@@ -27,7 +27,7 @@ def test_a_file_compared_with_itself_is_identical(tmp_path, capsys):
 def test_a_changed_result_is_reported_and_written_to_the_output_file(tmp_path, capsys):
     other = tmp_path / "other.pgn"
     text = PGN.read_text(encoding="utf-8")
-    other.write_text(text.replace("White mates} 1-0", "White mates} 1/2-1/2"), encoding="utf-8")
+    other.write_text(text.replace('[Result "1-0"]', '[Result "1/2-1/2"]'), encoding="utf-8")
     out = tmp_path / "comparison.txt"
 
     code = load_script().main([str(PGN), str(other), "--player", "ab2", "--output", str(out)])
