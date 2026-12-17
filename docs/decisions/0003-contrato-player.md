@@ -17,8 +17,9 @@
 
 - `play_game` entrega a cada jugador una copia del tablero (con su historial) y valida cada jugada.
   La copia cuesta O(jugadas) por turno; revisar solo si el profiling lo señala.
-- La partida acaba con `board.is_game_over()`: no se reclaman las tablas por triple repetición ni
-  por 50 jugadas. Actúan la quíntuple repetición y la regla de 75 jugadas.
+- Por defecto la partida acaba con `board.is_game_over()`: no se reclaman las tablas por triple
+  repetición ni por 50 jugadas; actúan la quíntuple repetición y la regla de 75 jugadas. Con
+  `claim_draws=True` sí se reclaman, como en `fastchess` (ver 0006 §5).
 - `RandomPlayer.new_game()` no reinicia la semilla; si lo hiciera, todas las partidas de un match
   serían iguales.
 

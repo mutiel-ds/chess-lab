@@ -6,7 +6,11 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
-dependencies = ["chess>=2.0,<3", "numpy>=2.0"]
+dependencies = [
+    "chess>=2.0,<3",
+    "numpy>=2.0",
+    "pyyaml>=6",
+]
 
 [dependency-groups]
 dev = [
@@ -34,3 +38,5 @@ testpaths = ["tests"]
 [tool.mutmut]
 source_paths = ["src/chess_engine/"]
 pytest_add_cli_args_test_selection = ["tests/"]
+# Tests also load these; mutmut runs them from a copy of the tree.
+also_copy = ["scripts/", "openings/", "configs/"]
