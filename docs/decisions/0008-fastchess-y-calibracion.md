@@ -1,7 +1,7 @@
 # 0008 — fastchess, equivalencia con la arena y calibración contra Stockfish
 
 - Fecha: 2026-12-17
-- Estado: propuesta
+- Estado: aceptada (2026-12-17)
 - Relacionada: `SPEC.md` §3 y §6; 0005 (alfa-beta); 0006 (arena y estadística); 0007 (adaptador UCI)
 
 ## 1. Configuración local de binarios
@@ -138,9 +138,12 @@ con 6 pérdidas por tiempo de alfa-beta.
 - Las posiciones iniciales son de teoría de aperturas, no equilibradas medidas con un motor (0006 §4).
 - Elo logístico con la fórmula de `stats.py`; con puntuaciones lejos del 50 % el error crece.
 
-## 5. Pendiente / decisiones para el autor
+## 5. Pendiente
 
-- ¿Subir d=4 a 100 pares (≈25 min más) o pasar a medirlo directamente contra d=3 con SPRT?
-- ¿Usar un control más largo para Stockfish (p. ej. 60+0.6, más cercano al de su calibración)? Costaría
-  6 veces más tiempo por partida.
-- Valorar un segundo rival de la escalera (`UCI_Elo` 1500 o 1800) cuando haya motores más fuertes.
+Aplazado para más adelante (decisión del 2026-12-17); la calibración actual sirve de referencia para
+el hito 1:
+
+- Subir d=4 a 100 pares (≈25 min más) o medirlo directamente contra d=3 con SPRT.
+- Repetir con un control más largo para Stockfish (p. ej. 60+0.6, más cercano al de su calibración).
+  Costaría 6 veces más tiempo por partida.
+- Añadir un segundo rival de la escalera (`UCI_Elo` 1500 o 1800) cuando haya motores más fuertes.
