@@ -236,7 +236,7 @@ def test_external_marker_is_registered():
 def test_config_file_is_read_as_utf8(tmp_path):
     binary = fake_binary(tmp_path)
     config = tmp_path / "local.yaml"
-    config.write_bytes(f"# ruta → binario\nstockfish: {binary.as_posix()}\n".encode())
+    config.write_bytes(f"# Árbol de binarios\nstockfish: {binary.as_posix()}\n".encode())
 
     assert tools.resolve_tool("stockfish", config_path=config) == binary
 

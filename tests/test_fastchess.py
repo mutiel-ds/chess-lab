@@ -720,7 +720,7 @@ def test_failure_message_has_the_last_15_lines_of_the_log(tmp_path, monkeypatch)
 def test_pgn_is_read_as_utf8(tmp_path):
     path = tmp_path / "utf8.pgn"
     path.write_bytes(
-        '[Event "ruta → binario"]\n[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n'
+        '[Event "Árbol"]\n[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n'
         "1. e4 1-0\n".encode()
     )
 
@@ -735,3 +735,12 @@ def test_a_move_comment_without_a_reason_gives_an_empty_detail(tmp_path):
     )
 
     assert fastchess.read_games(path)[0].detail == ""
+
+
+def test_command_file_is_utf8_even_when_a_path_is_not_ascii(tmp_path, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", FakeRun())
+    binary = Path("herramientas") / "Árbol" / "fastchess.exe"
+
+    fastchess.run_fastchess(binary, config(), tmp_path, control="x", player="ab2")
+
+    assert (tmp_path / "command.txt").read_bytes().decode("utf-8").startswith(str(binary))
