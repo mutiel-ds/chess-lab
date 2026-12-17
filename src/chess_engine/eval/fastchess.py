@@ -103,12 +103,12 @@ def build_command(binary: Path, config: MatchConfig, pgn: Path) -> list[str]:
     if not config.tc:
         raise ValueError("tc (time control) must not be empty")
 
-    command = [str(binary)]
+    # -each first: fastchess applies options in order, so a later one would overwrite the
+    # tc of an engine.
+    command = [str(binary), "-each", f"tc={config.tc}"]
     for engine in config.engines:
         command += _engine_args(engine)
     command += [
-        "-each",
-        f"tc={config.tc}",
         "-openings",
         f"file={config.openings}",
         "format=epd",

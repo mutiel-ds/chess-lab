@@ -1,9 +1,11 @@
 # Calibration of the reference alpha-beta (depth 4, quiescence) against Stockfish 19 with
 # UCI_LimitStrength=true, UCI_Elo=1320 (the minimum). See docs/decisions/0008.
+# d=4 takes ~1 s per move and would lose on time at 10+0.1, so our engine (which ignores
+# the clock) gets 900+5 while Stockfish keeps 10+0.1, the same as in the d=3 calibration.
 # 10+0.1: Stockfish at 1320 is capped in depth, so the clock hardly matters to it; our engine
 # ignores the clock, so the control only has to be loose enough for nobody to lose on time.
 engines:  # the first one is the player under test
-  - {name: ab_d4, type: alphabeta, depth: 4}
+  - {name: ab_d4, type: alphabeta, depth: 4, tc: "900+5"}
   - name: sf1320
     type: stockfish
     options: {UCI_LimitStrength: true, UCI_Elo: 1320, Threads: 1, Hash: 16}
