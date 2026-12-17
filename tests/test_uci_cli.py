@@ -52,3 +52,35 @@ def test_invalid_depth_is_a_usage_error():
 def test_unknown_player_is_a_usage_error():
     with pytest.raises(SystemExit):
         run("--player", "stockfish")
+
+
+def test_help_documents_the_options(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        run("--help")
+
+    assert exit_info.value.code == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert "seed of the random player" in text
+    assert "search depth of alphabeta" in text
+    assert "{alphabeta,random}" in text
+
+
+def test_unknown_player_lists_the_choices(capsys):
+    with pytest.raises(SystemExit):
+        run("--player", "stockfish")
+
+    assert "invalid choice: 'stockfish'" in capsys.readouterr().err
+
+
+def test_invalid_depth_reports_the_reason(capsys):
+    with pytest.raises(SystemExit):
+        run("--player", "alphabeta", "--depth", "0")
+
+    assert "depth must be at least 1" in capsys.readouterr().err
+
+
+def test_depth_for_the_random_player_reports_the_reason(capsys):
+    with pytest.raises(SystemExit):
+        run("--player", "random", "--depth", "2")
+
+    assert "Invalid options for player 'random'" in capsys.readouterr().err
