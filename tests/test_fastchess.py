@@ -88,9 +88,10 @@ def test_uci_options_become_option_keys_in_order():
     command = fastchess.build_command(BINARY, config(engines=(ours("a"), spec)), PGN)
 
     start = command.index("cmd=stockfish.exe")
-    assert command[start : start + 6] == [
+    assert command[start : start + 7] == [
         "cmd=stockfish.exe",
         "name=sf",
+        "tc=10+0.1",
         "option.UCI_LimitStrength=true",
         "option.UCI_Elo=1320",
         "option.Threads=1",
@@ -112,10 +113,11 @@ def test_engine_time_control_overrides_the_shared_one():
     ]
 
 
-def test_engine_without_its_own_time_control_has_no_tc_key():
-    command = fastchess.build_command(BINARY, config(), PGN)
+def test_engine_with_its_own_time_control_keeps_the_shared_one_for_the_other():
+    slow = EngineSpec(name="ab4", cmd="py", tc="900+5")
+    command = fastchess.build_command(BINARY, config(engines=(slow, ours("b"))), PGN)
 
-    assert [part for part in command if part.startswith("tc=")] == ["tc=10+0.1"]
+    assert [part for part in command if part.startswith("tc=")] == ["tc=900+5", "tc=10+0.1"]
 
 
 def test_false_option_is_lowercase():
@@ -128,15 +130,15 @@ def test_false_option_is_lowercase():
 def test_time_control_applies_to_both_engines():
     command = fastchess.build_command(BINARY, config(tc="60+0.6"), PGN)
 
-    at = command.index("-each")
-    assert command[at : at + 2] == ["-each", "tc=60+0.6"]
+    assert [part for part in command if part.startswith("tc=")] == ["tc=60+0.6", "tc=60+0.6"]
 
 
-def test_shared_time_control_comes_before_the_engines_so_that_theirs_wins():
-    # fastchess applies options in order: a later -each would overwrite an engine's own tc.
+def test_the_shared_time_control_is_never_sent_with_each():
+    # fastchess applies -each after the engine blocks: it would overwrite an engine's own tc
+    # (seen in a trial: ab_d4 with tc=900+5 still played at 10+0.1).
     command = fastchess.build_command(BINARY, config(), PGN)
 
-    assert command.index("-each") < command.index("-engine")
+    assert "-each" not in command
 
 
 def test_openings_are_sequential_epd():
