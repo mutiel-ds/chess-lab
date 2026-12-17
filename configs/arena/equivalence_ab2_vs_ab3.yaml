@@ -1,0 +1,10 @@
+# Same match as configs/fastchess/equivalence_ab2_vs_ab3.yaml, played by the Python arena.
+# Names match the fastchess ones so the PGNs can be compared game by game.
+seed: 1
+players:  # the first one is the player under test, the second one the opponent
+  - {type: alphabeta, depth: 2, name: ab2}
+  - {type: alphabeta, depth: 3, name: ab3}
+openings: openings/openings.epd
+pairs: 40
+claim_draws: true
+control: "alfa-beta d=2 contra d=3 (con quiescencia); sin reloj"

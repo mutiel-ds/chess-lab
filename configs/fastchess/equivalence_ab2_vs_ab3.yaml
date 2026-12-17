@@ -1,0 +1,11 @@
+# Equivalence check against the Python arena (configs/arena/equivalence_ab2_vs_ab3.yaml):
+# two deterministic players over the 40 openings with colours swapped = 80 games.
+# The time control is loose on purpose: our engine ignores the clock, nobody must lose on time.
+engines:  # the first one is the player under test
+  - {name: ab2, type: alphabeta, depth: 2}
+  - {name: ab3, type: alphabeta, depth: 3}
+tc: "300+5"
+openings: openings/openings.epd
+rounds: 40
+concurrency: 4
+control: "alfa-beta d=2 contra d=3 (con quiescencia); 300+5 (sin efecto: los motores ignoran el reloj)"

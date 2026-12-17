@@ -4,7 +4,7 @@ from chess_engine.eval.arena import MatchResult
 from chess_engine.eval.stats import EloEstimate, analyze
 
 
-def _elo_line(elo: EloEstimate) -> str:
+def format_elo(elo: EloEstimate) -> str:
     if elo.value is not None:
         margin = (elo.upper - elo.lower) / 2
         return (
@@ -45,6 +45,6 @@ def format_summary(match: MatchResult, *, control: str, claim_draws: bool) -> st
         f"Puntuación: {100 * stats.score:.2f} % "
         f"(IC 95 %: {100 * stats.score_low:.2f} % a {100 * stats.score_high:.2f} %, "
         f"{stats.elo.method})",
-        _elo_line(stats.elo),
+        format_elo(stats.elo),
     ]
     return "\n".join(lines) + "\n"
