@@ -6,9 +6,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from chess_engine.eval.fastchess import EngineSpec, MatchConfig
 
 from chess_engine.eval import fastchess
+from chess_engine.eval.fastchess import EngineSpec, MatchConfig
 from chess_engine.eval.stats import analyze
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -268,8 +268,8 @@ def test_detail_of_a_time_forfeit():
 def test_moves_are_reported_in_uci_notation_with_castling_as_the_king_move(tmp_path):
     path = tmp_path / "castle.pgn"
     path.write_text(
-        '[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "*"]\n'
-        '[FEN "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"]\n[SetUp "1"]\n\n1. O-O O-O-O *\n',
+        '[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1/2-1/2"]\n'
+        '[FEN "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"]\n[SetUp "1"]\n\n1. O-O O-O-O 1/2-1/2\n',
         encoding="utf-8",
     )
 
@@ -361,7 +361,7 @@ def test_a_round_with_one_game_is_an_error():
 
 def test_a_round_with_the_same_colour_twice_is_an_error():
     games = fastchess.read_games(PGN_AB)
-    broken = [games[0], games[0], games[2], games[3]]
+    broken = [games[0], games[0], games[1], games[2]]
 
     with pytest.raises(ValueError, match="colours"):
         fastchess.pair_points(broken, "ab2")

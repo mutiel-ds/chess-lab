@@ -7,6 +7,7 @@ error that says what to fix.
 """
 
 import pytest
+
 from chess_engine.tools import ToolError, find_tool
 
 
