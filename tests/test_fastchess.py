@@ -574,7 +574,7 @@ def test_one_round_and_one_game_at_a_time_is_a_valid_match():
 
 
 def test_error_messages_say_what_is_wrong():
-    with pytest.raises(ValueError, match="time control"):
+    with pytest.raises(ValueError, match=r"^tc \(time control\) must not be empty$"):
         fastchess.build_command(BINARY, config(tc=""), PGN)
     with pytest.raises(ValueError, match="at least 1, got 0"):
         fastchess.build_command(BINARY, config(rounds=0), PGN)
@@ -594,10 +594,13 @@ def test_stockfish_entry_without_options_has_none():
 def test_engine_entry_errors_name_the_culprit():
     with pytest.raises(ValueError, match=r"Unknown keys for stockfish: \['depth'\]"):
         fastchess.engine_from_spec({"type": "stockfish", "depth": 3}, stockfish=Path("sf"))
-    with pytest.raises(ValueError, match="stockfish needs a binary path"):
+    with pytest.raises(
+        ValueError, match=r"^stockfish needs a binary path \(see configs/local.example.yaml\)$"
+    ):
         fastchess.engine_from_spec({"type": "stockfish"})
     with pytest.raises(
-        ValueError, match=r"Unknown engine type 'lc0'.*alphabeta.*random.*stockfish"
+        ValueError,
+        match=r"^Unknown engine type 'lc0'; known: \['alphabeta', 'random', 'stockfish'\]$",
     ):
         fastchess.engine_from_spec({"type": "lc0"})
     with pytest.raises(
@@ -712,3 +715,23 @@ def test_failure_message_has_the_last_15_lines_of_the_log(tmp_path, monkeypatch)
 
     assert str(error.value).endswith("\n" + "\n".join(lines[-15:]))
     assert "line 5\n" not in str(error.value)
+
+
+def test_pgn_is_read_as_utf8(tmp_path):
+    path = tmp_path / "utf8.pgn"
+    path.write_bytes(
+        '[Event "ruta → binario"]\n[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n'
+        "1. e4 1-0\n".encode()
+    )
+
+    assert fastchess.read_games(path)[0].white == "a"
+
+
+def test_a_move_comment_without_a_reason_gives_an_empty_detail(tmp_path):
+    path = tmp_path / "nodetail.pgn"
+    path.write_text(
+        '[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 {/0 0.1s} 1-0\n',
+        encoding="utf-8",
+    )
+
+    assert fastchess.read_games(path)[0].detail == ""

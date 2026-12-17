@@ -185,9 +185,9 @@ def read_games(path: Path) -> list[PgnGame]:
             for move in game.mainline_moves():
                 moves.append(board.uci(move))
                 board.push(move)
-            comment = game.end().comments[-1] if game.end().comments else ""
-            # fastchess comments are "/0 0.036s, Draw by 3-fold repetition".
-            detail = comment.partition("s, ")[2] if "s, " in comment else ""
+            comments = game.end().comments
+            # fastchess comments are "/0 0.036s, Draw by 3-fold repetition"; no comma, no reason.
+            detail = comments[-1].partition("s, ")[2] if comments else ""
             games.append(
                 PgnGame(
                     pair=int(round_tag),
