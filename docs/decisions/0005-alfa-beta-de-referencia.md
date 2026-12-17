@@ -1,7 +1,7 @@
 # 0005 — Alfa-beta de referencia con evaluación por material
 
 - Fecha: 2026-12-16
-- Estado: propuesta
+- Estado: aceptada (2026-12-17)
 - Relacionada: 0001 §7 y §9; 0003; `SPEC.md` §6
 
 ## 1. Qué es

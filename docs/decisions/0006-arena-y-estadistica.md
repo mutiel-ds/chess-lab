@@ -1,7 +1,7 @@
 # 0006 — Arena mínima y estadística de partidos
 
 - Fecha: 2026-12-16
-- Estado: propuesta
+- Estado: aceptada (2026-12-17)
 - Relacionada: `SPEC.md` §6; `CLAUDE.md` (Evaluación); 0003; 0004
 
 La arena en Python sirve para medir rivales baratos del hito 1. El SPRT lo hará `fastchess`, así que

@@ -1,7 +1,7 @@
 # 0007 — Adaptador UCI para cualquier `Player`
 
 - Fecha: 2026-12-16
-- Estado: propuesta
+- Estado: aceptada (2026-12-17)
 - Relacionada: 0003 (contrato `Player`); `SPEC.md` §3 y §6
 
 ## Contexto
