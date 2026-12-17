@@ -77,7 +77,8 @@ fastchess \
   -each tc=10+0.1 -rounds 50 -games 2 -repeat -openings file=openings.pgn format=pgn order=random
 ```
 
-Estos comandos no se han ejecutado todavía: `fastchess` no está instalado.
+Estos comandos no se ejecutaron tal cual. El uso real, con el motor en `scripts/fastchess_match.py` y
+las aperturas EPD, está en [0008](0008-fastchess-y-calibracion.md).
 
 `--seed` se fija al arrancar el proceso y `ucinewgame` no la reinicia (0003 §2). Si `fastchess`
 reinicia el motor entre partidas, la secuencia vuelve a empezar.

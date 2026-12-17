@@ -170,12 +170,16 @@ def read_games(path: Path) -> list[PgnGame]:
     with path.open(encoding="utf-8") as stream:
         while (game := chess.pgn.read_game(stream)) is not None:
             headers = game.headers
-            white, black = headers.get("White", "?"), headers.get("Black", "?")
+            # python-chess fills in the seven-tag roster, so these always exist.
+            white, black = headers["White"], headers["Black"]
             if game.errors:
                 raise ValueError(f"{path}: {white} vs {black}: {game.errors[0]}")
-            result = headers.get("Result", "*")
+            result = headers["Result"]
             if result not in _SCORES:
                 raise ValueError(f"{path}: unfinished game {white} vs {black} (result {result})")
+            round_tag = headers["Round"].split(".")[0]
+            if not round_tag.isdigit():
+                raise ValueError(f"{path}: {white} vs {black} has no numeric Round tag")
             board = game.board()
             moves = []
             for move in game.mainline_moves():
@@ -186,7 +190,7 @@ def read_games(path: Path) -> list[PgnGame]:
             detail = comment.partition("s, ")[2] if "s, " in comment else ""
             games.append(
                 PgnGame(
-                    pair=int(headers.get("Round", "0").split(".")[0]),
+                    pair=int(round_tag),
                     white=white,
                     black=black,
                     start_fen=game.board().fen(),

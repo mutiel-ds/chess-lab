@@ -75,5 +75,5 @@ los pares son iguales (anchura 0, falsa certeza).
 
 ## Pendiente
 
-- Contrastar un PGN y un resumen con `fastchess` real: el comportamiento descrito se ha leído en su
-  código, no se ha ejecutado.
+- ~~Contrastar un PGN y un resumen con `fastchess` real~~: hecho en [0008](0008-fastchess-y-calibracion.md) §3
+  (80 de 80 partidas idénticas).
