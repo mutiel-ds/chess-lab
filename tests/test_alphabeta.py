@@ -195,9 +195,11 @@ def test_insufficient_material_is_a_draw():
     assert search(fen, depth=1)[1] == 0
 
 
-@pytest.mark.parametrize(("clock", "value"), [(148, -400), (149, 0)])
-def test_seventy_five_move_rule_is_a_draw(clock, value):
-    # A rook against a queen: every quiet move reaches the limit at clock 149.
+@pytest.mark.parametrize(("clock", "value"), [(98, -400), (99, 0)])
+def test_fifty_move_rule_is_a_draw_for_every_quiet_move(clock, value):
+    # A rook against a queen: every quiet move reaches the limit at clock 99. The
+    # seventy-five-move rule can no longer be reached by the search, because the
+    # fifty-move rule is claimed (and scored as a draw) first.
     fen = f"4k3/8/8/8/8/8/q7/4K2R w - - {clock} 100"
 
     assert search(fen, depth=1)[1] == value
@@ -281,13 +283,6 @@ def test_winning_side_avoids_the_fifty_move_rule(clock, value):
 
     assert score == value
     assert move == ("a2a1" if clock == 98 else "h2h3")
-
-
-@pytest.mark.parametrize(("clock", "value"), [(98, -400), (99, 0)])
-def test_losing_side_seeks_the_fifty_move_rule(clock, value):
-    fen = f"4k3/8/8/8/8/8/q7/4K2R w - - {clock} 100"
-
-    assert search(fen, depth=1, quiescence=False)[1] == value
 
 
 def test_mate_on_the_hundredth_half_move_still_wins():
