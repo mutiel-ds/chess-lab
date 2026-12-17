@@ -75,13 +75,12 @@ def _option_value(value: str | int | bool) -> str:
     return str(value)
 
 
-def _engine_args(engine: EngineSpec) -> list[str]:
+def _engine_args(engine: EngineSpec, shared_tc: str) -> list[str]:
     args = ["-engine", f"cmd={engine.cmd}"]
     if engine.args:
         args.append(f"args={' '.join(engine.args)}")
     args.append(f"name={engine.name}")
-    if engine.tc is not None:
-        args.append(f"tc={engine.tc}")
+    args.append(f"tc={engine.tc or shared_tc}")
     args.extend(f"option.{key}={_option_value(value)}" for key, value in engine.options.items())
     return args
 
@@ -103,11 +102,10 @@ def build_command(binary: Path, config: MatchConfig, pgn: Path) -> list[str]:
     if not config.tc:
         raise ValueError("tc (time control) must not be empty")
 
-    # -each first: fastchess applies options in order, so a later one would overwrite the
-    # tc of an engine.
-    command = [str(binary), "-each", f"tc={config.tc}"]
+    # No -each: fastchess applies it after the engine blocks and would overwrite their tc.
+    command = [str(binary)]
     for engine in config.engines:
-        command += _engine_args(engine)
+        command += _engine_args(engine, config.tc)
     command += [
         "-openings",
         f"file={config.openings}",
