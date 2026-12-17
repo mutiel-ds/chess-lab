@@ -1,5 +1,6 @@
 # Calibration of the reference alpha-beta (depth 4, quiescence) against Stockfish 19 with
 # UCI_LimitStrength=true, UCI_Elo=1320 (the minimum). See docs/decisions/0008.
+# 50 rounds (100 games) and 6 in parallel: d=4 games take minutes.
 # d=4 takes ~1 s per move and would lose on time at 10+0.1, so our engine (which ignores
 # the clock) gets 900+5 while Stockfish keeps 10+0.1, the same as in the d=3 calibration.
 # 10+0.1: Stockfish at 1320 is capped in depth, so the clock hardly matters to it; our engine
@@ -11,7 +12,7 @@ engines:  # the first one is the player under test
     options: {UCI_LimitStrength: true, UCI_Elo: 1320, Threads: 1, Hash: 16}
 tc: "10+0.1"
 openings: openings/openings.epd
-rounds: 100
-concurrency: 4
-control: "alfa-beta d=4 + quiescencia (ignora el reloj) contra Stockfish 19 UCI_Elo=1320, Threads=1, Hash=16; 10+0.1; 4 partidas en paralelo"
+rounds: 50
+concurrency: 6
+control: "alfa-beta d=4 + quiescencia (ignora el reloj) contra Stockfish 19 UCI_Elo=1320, Threads=1, Hash=16; 10+0.1; 6 partidas en paralelo"
 output_dir: results/calibration/ab_d4_vs_sf1320
