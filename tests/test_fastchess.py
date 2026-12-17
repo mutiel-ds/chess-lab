@@ -561,3 +561,154 @@ def test_fastchess_plays_two_random_games(tmp_path):
     assert len(result.pair_points) == 1
     assert {game.white for game in result.games} == {"r1", "r2"}
     assert fastchess.abnormal_games(result.games) == []
+
+
+# --- extra checks that came out of the mutation report ----------------------------------------
+
+
+def test_one_round_and_one_game_at_a_time_is_a_valid_match():
+    command = fastchess.build_command(BINARY, config(rounds=1, concurrency=1), PGN)
+
+    assert command[command.index("-rounds") + 1] == "1"
+    assert command[command.index("-concurrency") + 1] == "1"
+
+
+def test_error_messages_say_what_is_wrong():
+    with pytest.raises(ValueError, match="time control"):
+        fastchess.build_command(BINARY, config(tc=""), PGN)
+    with pytest.raises(ValueError, match="at least 1, got 0"):
+        fastchess.build_command(BINARY, config(rounds=0), PGN)
+    with pytest.raises(ValueError, match="at least 1, got 0"):
+        fastchess.build_command(BINARY, config(concurrency=0), PGN)
+    with pytest.raises(ValueError, match="different names, both are 'x'"):
+        fastchess.build_command(BINARY, config(engines=(ours("x"), ours("x"))), PGN)
+
+
+def test_stockfish_entry_without_options_has_none():
+    spec = fastchess.engine_from_spec({"name": "sf", "type": "stockfish"}, stockfish=Path("sf"))
+
+    assert spec.name == "sf"
+    assert dict(spec.options) == {}
+
+
+def test_engine_entry_errors_name_the_culprit():
+    with pytest.raises(ValueError, match=r"Unknown keys for stockfish: \['depth'\]"):
+        fastchess.engine_from_spec({"type": "stockfish", "depth": 3}, stockfish=Path("sf"))
+    with pytest.raises(ValueError, match="stockfish needs a binary path"):
+        fastchess.engine_from_spec({"type": "stockfish"})
+    with pytest.raises(
+        ValueError, match=r"Unknown engine type 'lc0'.*alphabeta.*random.*stockfish"
+    ):
+        fastchess.engine_from_spec({"type": "lc0"})
+    with pytest.raises(
+        ValueError, match=r"Unknown keys for random: \['depth'\].*accepted: \['seed'\]"
+    ):
+        fastchess.engine_from_spec({"type": "random", "depth": 3})
+
+
+def test_game_without_round_tag_is_an_error(tmp_path):
+    path = tmp_path / "noround.pgn"
+    path.write_text('[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 1-0\n', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Round"):
+        fastchess.read_games(path)
+
+
+def test_game_without_termination_header_has_an_empty_termination(tmp_path):
+    path = tmp_path / "plain.pgn"
+    path.write_text(
+        '[Round "2"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 1-0\n', encoding="utf-8"
+    )
+
+    game = fastchess.read_games(path)[0]
+
+    assert game.termination == ""
+    assert (game.white, game.black, game.result, game.pair) == ("a", "b", "1-0", 2)
+
+
+def test_detail_is_everything_after_the_first_time_and_comma(tmp_path):
+    path = tmp_path / "comma.pgn"
+    path.write_text(
+        '[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1/2-1/2"]\n\n'
+        "1. e4 {/0 0.1s} e5 {/0 0.1s, Draw by x, y, 5s, z} 1/2-1/2\n",
+        encoding="utf-8",
+    )
+
+    assert fastchess.read_games(path)[0].detail == "Draw by x, y, 5s, z"
+
+
+def test_summary_lists_every_opponent(tmp_path):
+    path = tmp_path / "three.pgn"
+    path.write_text(
+        '[Round "1"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 1-0\n\n'
+        '[Round "1"]\n[White "b"]\n[Black "a"]\n[Result "1-0"]\n\n1. e4 1-0\n\n'
+        '[Round "2"]\n[White "a"]\n[Black "c"]\n[Result "1-0"]\n\n1. e4 1-0\n\n'
+        '[Round "2"]\n[White "c"]\n[Black "a"]\n[Result "1-0"]\n\n1. e4 1-0\n',
+        encoding="utf-8",
+    )
+
+    text = fastchess.format_summary(fastchess.read_games(path), "a", control="x")
+
+    assert "Rival: b, c\n" in text
+
+
+def test_summary_text_is_exact_for_the_fixture():
+    text = fastchess.format_summary(fastchess.read_games(PGN_AB), "ab3", control="c")
+
+    assert text.splitlines() == [
+        "Jugador: ab3",
+        "Rival: ab2",
+        "Control: c",
+        "Partidas: 4 (2 pares)",
+        "W/D/L: 2/2/0",
+        "Pentanomial [0, 0.5, 1, 1.5, 2]: [0, 0, 0, 2, 0]",
+        "Puntuación: 75.00 % (IC 95 %: 19.79 % a 97.33 %, wilson)",
+        "Elo: +190.8 (IC 95 %: -243.1 a +624.8; +/- 434.0)",
+        "Partidas no normales (tiempo, ilegales, caídas): 0",
+    ]
+    assert text.endswith("Partidas no normales (tiempo, ilegales, caídas): 0\n")
+
+
+def test_run_passes_the_arguments_that_keep_the_result_trustworthy(tmp_path, monkeypatch):
+    fake = FakeRun()
+    monkeypatch.setattr(subprocess, "run", fake)
+
+    fastchess.run_fastchess(BINARY, config(), tmp_path, control="x", player="ab2")
+
+    kwargs = fake.calls[0][1]
+    assert kwargs["check"] is False  # the exit code is checked by hand, with the log
+    assert kwargs["errors"] == "replace"  # a stray byte in the engine output must not abort
+
+
+def test_files_are_utf8_with_unix_newlines_and_the_command_ends_in_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", FakeRun(stdout="línea 1\nlínea 2\n"))
+
+    fastchess.run_fastchess(BINARY, config(), tmp_path, control="x", player="ab2")
+
+    for name in ("command.txt", "fastchess.log", "summary.txt"):
+        data = (tmp_path / name).read_bytes()
+        assert b"\r" not in data, name
+        data.decode("utf-8")
+    assert (tmp_path / "command.txt").read_bytes().endswith(b"\n")
+    assert (tmp_path / "command.txt").read_bytes().count(b"\n") == 1
+    assert (tmp_path / "fastchess.log").read_text("utf-8") == "línea 1\nlínea 2\n"
+    assert "Puntuación" in (tmp_path / "summary.txt").read_text("utf-8")
+
+
+def test_log_keeps_the_text_around_the_colour_codes(tmp_path, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", FakeRun(stdout="a\x1b[1;91mb\x1b[0mc\n"))
+
+    fastchess.run_fastchess(BINARY, config(), tmp_path, control="x", player="ab2")
+
+    assert (tmp_path / "fastchess.log").read_text("utf-8") == "abc\n"
+
+
+def test_failure_message_has_the_last_15_lines_of_the_log(tmp_path, monkeypatch):
+    lines = [f"line {n}" for n in range(1, 21)]
+    monkeypatch.setattr(subprocess, "run", FakeRun(returncode=1, stdout="\n".join(lines) + "\n"))
+
+    with pytest.raises(RuntimeError) as error:
+        fastchess.run_fastchess(BINARY, config(), tmp_path, control="x", player="ab2")
+
+    assert str(error.value).endswith("\n" + "\n".join(lines[-15:]))
+    assert "line 5\n" not in str(error.value)

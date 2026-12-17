@@ -231,3 +231,20 @@ def test_local_config_is_git_ignored():
 def test_external_marker_is_registered():
     text = (ROOT / "pyproject.toml").read_text("utf-8")
     assert "external" in text
+
+
+def test_config_file_is_read_as_utf8(tmp_path):
+    binary = fake_binary(tmp_path)
+    config = tmp_path / "local.yaml"
+    config.write_bytes(f"# ruta → binario\nstockfish: {binary.as_posix()}\n".encode())
+
+    assert tools.resolve_tool("stockfish", config_path=config) == binary
+
+
+def test_error_messages_mention_what_to_do(tmp_path):
+    with pytest.raises(tools.ToolNotConfiguredError, match=r"configs.local\.example\.yaml"):
+        tools.resolve_tool("fastchess", config_path=tmp_path / "x.yaml")
+    with pytest.raises(
+        ValueError, match=r"Unknown tool 'lc0'; known: \['fastchess', 'stockfish'\]"
+    ):
+        tools.find_tool("lc0")

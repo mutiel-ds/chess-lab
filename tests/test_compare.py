@@ -128,3 +128,99 @@ def test_the_report_lists_counts_and_each_difference():
     assert "e7e5" in text
     assert "c7c5" in text
     assert START in text
+
+
+def test_how_the_other_side_ended_is_the_cause_when_it_has_no_comment():
+    arena = [game("x", "y", ["e2e4", "e7e5"])]
+    other = [game("x", "y", ["e2e4"], termination="time forfeit", detail="")]
+
+    (difference,) = compare_games(arena, other, player="x").differences
+
+    assert difference.cause == "fastchess termina antes (ply 1): time forfeit"
+
+
+def test_an_unexplained_early_end_says_so():
+    arena = [game("x", "y", ["e2e4", "e7e5"])]
+    other = [game("x", "y", ["e2e4"], termination="")]
+
+    (difference,) = compare_games(arena, other, player="x").differences
+
+    assert difference.cause == "fastchess termina antes (ply 1): sin motivo"
+
+
+def test_the_arena_side_is_explained_the_same_way():
+    detailed = [game("x", "y", ["e2e4"], detail="Draw by x")]
+    plain = [game("x", "y", ["e2e4"], termination="adjudication", detail="")]
+    empty = [game("x", "y", ["e2e4"], termination="")]
+    longer = [game("x", "y", ["e2e4", "e7e5"])]
+
+    causes = [
+        compare_games(side, longer, player="x").differences[0].cause
+        for side in (detailed, plain, empty)
+    ]
+
+    assert causes == [
+        "la arena termina antes (ply 1): Draw by x",
+        "la arena termina antes (ply 1): adjudication",
+        "la arena termina antes (ply 1): sin motivo",
+    ]
+
+
+def test_a_detail_wins_over_the_termination_header():
+    arena = [game("x", "y", ["e2e4", "e7e5"])]
+    other = [game("x", "y", ["e2e4"], termination="normal", detail="White mates")]
+
+    (difference,) = compare_games(arena, other, player="x").differences
+
+    assert difference.cause.endswith("White mates")
+
+
+def test_difference_keeps_both_names():
+    arena = [game("x", "y", ["e2e4"])]
+    other = [game("x", "y", ["d2d4"])]
+
+    (difference,) = compare_games(arena, other, player="x").differences
+
+    assert (difference.white, difference.black) == ("x", "y")
+
+
+def test_three_games_of_the_same_opening_and_colour_are_all_compared():
+    first = [game("x", "y", [m]) for m in ("e2e4", "d2d4", "c2c4")]
+    second = [game("x", "y", [m]) for m in ("e2e4", "d2d4", "g1f3")]
+
+    comparison = compare_games(first, second, player="x")
+
+    assert comparison.total == 3
+    assert comparison.identical == 2
+    assert len(comparison.differences) == 1
+
+
+def test_differences_are_sorted_by_opening_then_colour():
+    fens = [START, OTHER, "8/8/8/8/8/8/8/K6k w - - 0 1"]
+    arena = [game("x", "y", ["e2e4"], fen=fen) for fen in reversed(fens)]
+    other = [game("x", "y", ["d2d4"], fen=fen) for fen in fens]
+
+    differences = compare_games(arena, other, player="x").differences
+
+    assert [d.start_fen for d in differences] == sorted(fens)
+
+
+def test_the_report_is_exact():
+    arena = [game("x", "y", ["e2e4", "e7e5"]), game("y", "x", ["d2d4"], fen=OTHER)]
+    other = [game("x", "y", ["e2e4", "c7c5"])]
+
+    text = format_comparison(compare_games(arena, other, player="x"))
+
+    assert text.splitlines() == [
+        "Partidas idénticas: 0 de 2",
+        "Partidas distintas: 1",
+        "Partidas sin pareja: 1",
+        "",
+        f"- Apertura: {START}",
+        "  Blancas: x; negras: y",
+        "  Primera jugada distinta: ply 2; arena e7e5; fastchess c7c5",
+        "  Causa probable: jugada distinta en ply 2: arena e7e5 contra fastchess c7c5",
+        "",
+        f"- Sin pareja: y contra x desde {OTHER}",
+    ]
+    assert text.endswith(f"desde {OTHER}\n")
