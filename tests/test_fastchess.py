@@ -429,6 +429,19 @@ def test_run_uses_an_argument_list_without_a_shell(tmp_path, monkeypatch):
     assert kwargs["encoding"] == "utf-8"
 
 
+def test_fastchess_runs_inside_the_output_directory(tmp_path, monkeypatch):
+    # fastchess leaves a config.json in its working directory when it exits.
+    fake = FakeRun()
+    monkeypatch.setattr(subprocess, "run", fake)
+
+    fastchess.run_fastchess(BINARY, config(), tmp_path / "out", control="x", player="ab2")
+
+    command, kwargs = fake.calls[0]
+    assert Path(kwargs["cwd"]) == (tmp_path / "out").resolve()
+    pgn = next(p for p in command if p.endswith("games.pgn")).removeprefix("file=")
+    assert Path(pgn).is_absolute()
+
+
 def test_run_writes_the_results_next_to_the_log(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", FakeRun())
     out = tmp_path / "nested" / "out"
