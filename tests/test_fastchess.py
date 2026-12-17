@@ -99,6 +99,26 @@ def test_uci_options_become_option_keys_in_order():
     ]
 
 
+def test_engine_time_control_overrides_the_shared_one():
+    slow = EngineSpec(name="ab4", cmd="py", tc="900+5", options={"Hash": 16})
+    command = fastchess.build_command(BINARY, config(engines=(slow, ours("b"))), PGN)
+
+    first = command.index("-engine")
+    assert command[first : first + 5] == [
+        "-engine",
+        "cmd=py",
+        "name=ab4",
+        "tc=900+5",
+        "option.Hash=16",
+    ]
+
+
+def test_engine_without_its_own_time_control_has_no_tc_key():
+    command = fastchess.build_command(BINARY, config(), PGN)
+
+    assert [part for part in command if part.startswith("tc=")] == ["tc=10+0.1"]
+
+
 def test_false_option_is_lowercase():
     spec = EngineSpec(name="sf", cmd="sf.exe", options={"Ponder": False})
     command = fastchess.build_command(BINARY, config(engines=(ours("a"), spec)), PGN)
@@ -197,6 +217,19 @@ def test_entry_without_options_uses_the_adapter_defaults():
     spec = fastchess.engine_from_spec({"name": "ab", "type": "alphabeta"})
 
     assert spec.args == ("-m", "chess_engine.uci", "--player", "alphabeta")
+
+
+def test_entry_with_its_own_time_control():
+    spec = fastchess.engine_from_spec({"type": "alphabeta", "depth": 4, "tc": "900+5"})
+
+    assert spec.tc == "900+5"
+    assert spec.args == ("-m", "chess_engine.uci", "--player", "alphabeta", "--depth", "4")
+
+
+def test_stockfish_entry_with_its_own_time_control():
+    spec = fastchess.engine_from_spec({"type": "stockfish", "tc": "5+0.1"}, stockfish=Path("sf"))
+
+    assert spec.tc == "5+0.1"
 
 
 def test_name_defaults_to_the_type():

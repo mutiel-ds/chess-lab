@@ -9,3 +9,4 @@ openings: openings/openings.epd
 rounds: 40
 concurrency: 4
 control: "alfa-beta d=2 contra d=3 (con quiescencia); 300+5 (sin efecto: los motores ignoran el reloj)"
+output_dir: results/equivalence/fastchess

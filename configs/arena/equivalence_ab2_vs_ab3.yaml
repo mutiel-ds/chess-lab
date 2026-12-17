@@ -8,3 +8,4 @@ openings: openings/openings.epd
 pairs: 40
 claim_draws: true
 control: "alfa-beta d=2 contra d=3 (con quiescencia); sin reloj"
+output_dir: results/equivalence/arena
