@@ -60,8 +60,7 @@ def test_help_documents_the_options(capsys):
 
     assert exit_info.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "seed of the random player" in text
-    assert "search depth of alphabeta" in text
+    assert "--seed SEED seed of the random player --depth DEPTH search depth of alphabeta" in text
     assert "{alphabeta,random}" in text
 
 
