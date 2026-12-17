@@ -88,14 +88,13 @@ def test_uci_options_become_option_keys_in_order():
     command = fastchess.build_command(BINARY, config(engines=(ours("a"), spec)), PGN)
 
     start = command.index("cmd=stockfish.exe")
-    assert command[start : start + 7] == [
+    assert command[start : start + 6] == [
         "cmd=stockfish.exe",
         "name=sf",
         "option.UCI_LimitStrength=true",
         "option.UCI_Elo=1320",
         "option.Threads=1",
         "option.Hash=16",
-        "-each",
     ]
 
 
@@ -131,6 +130,13 @@ def test_time_control_applies_to_both_engines():
 
     at = command.index("-each")
     assert command[at : at + 2] == ["-each", "tc=60+0.6"]
+
+
+def test_shared_time_control_comes_before_the_engines_so_that_theirs_wins():
+    # fastchess applies options in order: a later -each would overwrite an engine's own tc.
+    command = fastchess.build_command(BINARY, config(), PGN)
+
+    assert command.index("-each") < command.index("-engine")
 
 
 def test_openings_are_sequential_epd():

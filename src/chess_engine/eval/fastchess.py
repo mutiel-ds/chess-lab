@@ -29,6 +29,8 @@ class EngineSpec:
     args: tuple[str, ...] = ()
     options: Mapping[str, str | int | bool] = field(default_factory=dict)
     """UCI options, sent as ``option.<name>=<value>``."""
+    tc: str | None = None
+    """Time control of this engine only; the shared one of the match applies if ``None``."""
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,8 @@ def _engine_args(engine: EngineSpec) -> list[str]:
     if engine.args:
         args.append(f"args={' '.join(engine.args)}")
     args.append(f"name={engine.name}")
+    if engine.tc is not None:
+        args.append(f"tc={engine.tc}")
     args.extend(f"option.{key}={_option_value(value)}" for key, value in engine.options.items())
     return args
 
@@ -136,13 +140,14 @@ def engine_from_spec(spec: Mapping[str, Any], stockfish: Path | None = None) -> 
     entry = dict(spec)
     kind = entry.pop("type", None)
     name = entry.pop("name", kind)
+    tc = entry.pop("tc", None)
     if kind == "stockfish":
         options = entry.pop("options", {})
         if entry:
             raise ValueError(f"Unknown keys for stockfish: {sorted(entry)}")
         if stockfish is None:
             raise ValueError("stockfish needs a binary path (see configs/local.example.yaml)")
-        return EngineSpec(name=name, cmd=str(stockfish), options=options)
+        return EngineSpec(name=name, cmd=str(stockfish), options=options, tc=tc)
     if kind not in _OURS:
         raise ValueError(f"Unknown engine type {kind!r}; known: {[*_OURS, 'stockfish']}")
     unknown = sorted(set(entry) - set(_OURS[kind]))
@@ -151,7 +156,7 @@ def engine_from_spec(spec: Mapping[str, Any], stockfish: Path | None = None) -> 
     args = ["-m", "chess_engine.uci", "--player", kind]
     for key, value in entry.items():
         args += [f"--{key}", str(value)]
-    return EngineSpec(name=name, cmd=sys.executable, args=tuple(args))
+    return EngineSpec(name=name, cmd=sys.executable, args=tuple(args), tc=tc)
 
 
 # --- PGN --------------------------------------------------------------------------------------
