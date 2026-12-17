@@ -34,6 +34,9 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "external: needs real binaries (fastchess, Stockfish); skipped when they are not configured",
+]
 
 [tool.mutmut]
 source_paths = ["src/chess_engine/"]

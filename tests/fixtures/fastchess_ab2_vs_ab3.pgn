@@ -1,0 +1,180 @@
+[Event "Fastchess Tournament"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "1"]
+[White "ab3"]
+[Black "ab2"]
+[Result "1/2-1/2"]
+[EngineWhiteName "chess-lab alphabeta(d=3,q=1)"]
+[EngineWhiteAuthor "mutiel-ds"]
+[EngineBlackName "chess-lab alphabeta(d=2,q=1)"]
+[EngineBlackAuthor "mutiel-ds"]
+[SetUp "1"]
+[FEN "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5"]
+[GameDuration "00:00:01"]
+[GameStartTime "2026-12-17T20:13:22 +0100"]
+[GameEndTime "2026-12-17T20:13:23 +0100"]
+[PlyCount "18"]
+[Termination "normal"]
+[TimeControl "60+1"]
+[ECO "C77"]
+[Opening "Ruy Lopez: Morphy Defense, Bayreuth Variation"]
+
+5. Bxc6 {/0 0.134s} bxc6 {/0 0.004s} 6. a3 {/0 0.100s} a5 {/0 0.019s}
+7. Ra2 {/0 0.125s} a4 {/0 0.019s} 8. Ra1 {/0 0.127s} Ra5 {/0 0.019s}
+9. Nc3 {/0 0.093s} Ba6 {/0 0.024s} 10. Ra2 {/0 0.150s} Bb7 {/0 0.029s}
+11. Ra1 {/0 0.192s} Ba6 {/0 0.031s} 12. Ra2 {/0 0.151s} Bb7 {/0 0.029s}
+13. Ra1 {/0 0.193s} Ba6 {/0 0.030s, Draw by 3-fold repetition} 1/2-1/2
+
+[Event "Fastchess Tournament"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "2"]
+[White "ab2"]
+[Black "ab3"]
+[Result "1/2-1/2"]
+[EngineWhiteName "chess-lab alphabeta(d=2,q=1)"]
+[EngineWhiteAuthor "mutiel-ds"]
+[EngineBlackName "chess-lab alphabeta(d=3,q=1)"]
+[EngineBlackAuthor "mutiel-ds"]
+[SetUp "1"]
+[FEN "r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"]
+[GameDuration "00:00:01"]
+[GameStartTime "2026-12-17T20:13:23 +0100"]
+[GameEndTime "2026-12-17T20:13:25 +0100"]
+[PlyCount "12"]
+[Termination "normal"]
+[TimeControl "60+1"]
+[ECO "C65"]
+[Opening "Ruy Lopez: Berlin Defense"]
+
+4. a3 {/0 0.036s} a5 {/0 0.253s} 5. Ra2 {/0 0.044s} Ra7 {/0 0.288s}
+6. Ra1 {/0 0.042s} Ra8 {/0 0.244s} 7. Ra2 {/0 0.043s} Ra7 {/0 0.279s}
+8. Ra1 {/0 0.043s} Ra8 {/0 0.245s} 9. Ra2 {/0 0.043s}
+Ra7 {/0 0.285s, Draw by 3-fold repetition} 1/2-1/2
+
+[Event "Fastchess Tournament"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "2"]
+[White "ab3"]
+[Black "ab2"]
+[Result "1-0"]
+[EngineWhiteName "chess-lab alphabeta(d=3,q=1)"]
+[EngineWhiteAuthor "mutiel-ds"]
+[EngineBlackName "chess-lab alphabeta(d=2,q=1)"]
+[EngineBlackAuthor "mutiel-ds"]
+[SetUp "1"]
+[FEN "r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"]
+[GameDuration "00:00:02"]
+[GameStartTime "2026-12-17T20:13:25 +0100"]
+[GameEndTime "2026-12-17T20:13:28 +0100"]
+[PlyCount "35"]
+[Termination "normal"]
+[TimeControl "60+1"]
+[ECO "C65"]
+[Opening "Ruy Lopez: Berlin Defense"]
+
+4. a3 {/0 0.129s} a5 {/0 0.026s} 5. Ra2 {/0 0.144s} a4 {/0 0.026s}
+6. Nc3 {/0 0.110s} Ra5 {/0 0.048s} 7. Bxa4 {/0 0.152s} Rc5 {/0 0.050s}
+8. b4 {/0 0.222s} Rxc3 {/0 0.009s} 9. dxc3 {/0 0.023s} Nxe4 {/0 0.007s}
+10. Bxc6 {/0 0.103s} bxc6 {/0 0.014s} 11. Qd3 {/0 0.053s} d5 {/0 0.010s}
+12. Nxe5 {/0 0.111s} c5 {/0 0.043s} 13. Ra1 {/0 0.404s} cxb4 {/0 0.055s}
+14. axb4 {/0 0.113s} c5 {/0 0.051s} 15. Ra4 {/0 0.296s} cxb4 {/0 0.063s}
+16. cxb4 {/0 0.104s} Bb7 {/0 0.047s} 17. Qb5+ {/0 0.150s} Bc6 {/0 0.002s}
+18. Qxc6+ {/0 0.044s} Ke7 {/0 0.002s} 19. Ra7+ {/0 0.069s} Qc7 {/0 0.002s}
+20. Rxc7+ {/0 0.054s} Kd8 {/0 0.001s} 21. Qd7# {/0 0.043s, White mates} 1-0
+
+[Event "Fastchess Tournament"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "1"]
+[White "ab2"]
+[Black "ab3"]
+[Result "0-1"]
+[EngineWhiteName "chess-lab alphabeta(d=2,q=1)"]
+[EngineWhiteAuthor "mutiel-ds"]
+[EngineBlackName "chess-lab alphabeta(d=3,q=1)"]
+[EngineBlackAuthor "mutiel-ds"]
+[SetUp "1"]
+[FEN "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5"]
+[GameDuration "00:00:08"]
+[GameStartTime "2026-12-17T20:13:22 +0100"]
+[GameEndTime "2026-12-17T20:13:30 +0100"]
+[PlyCount "286"]
+[Termination "normal"]
+[TimeControl "60+1"]
+
+5. a3 {/0 0.033s} b5 {/0 0.257s} 6. Bb3 {/0 0.004s} a5 {/0 0.287s}
+7. a4 {/0 0.035s} Rb8 {/0 0.067s} 8. axb5 {/0 0.070s} Rxb5 {/0 0.096s}
+9. Ra4 {/0 0.080s} Rb4 {/0 1.158s} 10. Rxb4 {/0 0.035s} axb4 {/0 0.038s}
+11. Ba4 {/0 0.020s} Na5 {/0 0.085s} 12. Bb3 {/0 0.016s} Nxb3 {/0 0.086s}
+13. cxb3 {/0 0.002s} c5 {/0 0.070s} 14. Qc2 {/0 0.009s} Bb7 {/0 0.062s}
+15. Qc4 {/0 0.014s} Bxe4 {/0 0.147s} 16. Nxe5 {/0 0.015s} Qe7 {/0 0.120s}
+17. d3 {/0 0.012s} Bxg2 {/0 0.028s} 18. Qxf7+ {/0 0.003s} Qxf7 {/0 0.003s}
+19. Nxf7 {/0 0.003s} Kxf7 {/0 0.018s} 20. Rg1 {/0 0.002s} Ba8 {/0 0.048s}
+21. Nd2 {/0 0.009s} Bb7 {/0 0.058s} 22. Nb1 {/0 0.008s} Ba6 {/0 0.071s}
+23. Kd2 {/0 0.004s} Bb5 {/0 0.060s} 24. Kc2 {/0 0.008s} Ba6 {/0 0.069s}
+25. Nd2 {/0 0.012s} Bb5 {/0 0.072s} 26. Nb1 {/0 0.010s} Ba6 {/0 0.072s}
+27. Nd2 {/0 0.010s} Bb7 {/0 0.065s} 28. Kb1 {/0 0.009s} Ba8 {/0 0.063s}
+29. Ka1 {/0 0.009s} Bb7 {/0 0.057s} 30. Ka2 {/0 0.009s} Ba6 {/0 0.064s}
+31. Nc4 {/0 0.003s} Bb5 {/0 0.072s} 32. Ka1 {/0 0.010s} Ba6 {/0 0.065s}
+33. Ka2 {/0 0.010s} Bb5 {/0 0.071s} 34. Ka1 {/0 0.010s} Bxc4 {/0 0.065s}
+35. bxc4 {/0 0.002s} b3 {/0 0.040s} 36. Kb1 {/0 0.006s} d5 {/0 0.034s}
+37. Ka1 {/0 0.007s} dxc4 {/0 0.027s} 38. dxc4 {/0 0.001s} Nd7 {/0 0.037s}
+39. Kb1 {/0 0.006s} Nb6 {/0 0.038s} 40. Rg3 {/0 0.002s} Nxc4 {/0 0.032s}
+41. Rxb3 {/0 0.011s} Na5 {/0 0.056s} 42. Ra3 {/0 0.004s} Nc4 {/0 0.027s}
+43. Ra1 {/0 0.006s} Nb6 {/0 0.050s} 44. Ra2 {/0 0.006s} Nc4 {/0 0.032s}
+45. Ra1 {/0 0.007s} Nb6 {/0 0.051s} 46. Ra2 {/0 0.006s} Nc8 {/0 0.031s}
+47. Ra1 {/0 0.006s} c4 {/0 0.028s} 48. Ra2 {/0 0.006s} Nb6 {/0 0.033s}
+49. Ra1 {/0 0.006s} Nc8 {/0 0.045s} 50. Ra2 {/0 0.006s} Nb6 {/0 0.033s}
+51. Ra1 {/0 0.006s} Nd5 {/0 0.043s} 52. Ra2 {/0 0.008s} c3 {/0 0.045s}
+53. Ra1 {/0 0.009s} cxb2 {/0 0.039s} 54. Ra7+ {/0 0.003s} Ne7 {/0 0.018s}
+55. Kxb2 {/0 0.007s} Ke6 {/0 0.026s} 56. Ra1 {/0 0.010s} Kd5 {/0 0.030s}
+57. Ra2 {/0 0.008s} Kc4 {/0 0.028s} 58. Ra1 {/0 0.006s} Kb4 {/0 0.026s}
+59. Ra2 {/0 0.005s} Kb5 {/0 0.019s} 60. Ra1 {/0 0.006s} Kb4 {/0 0.024s}
+61. Ra2 {/0 0.005s} Kb5 {/0 0.019s} 62. Ra1 {/0 0.006s} Kb6 {/0 0.024s}
+63. Ra2 {/0 0.006s} Kb7 {/0 0.023s} 64. Ra1 {/0 0.006s} Kb6 {/0 0.025s}
+65. Ra2 {/0 0.007s} Kb7 {/0 0.023s} 66. Ra1 {/0 0.006s} Kb8 {/0 0.024s}
+67. Ra2 {/0 0.006s} Kc7 {/0 0.020s} 68. Ra1 {/0 0.008s} Kb7 {/0 0.031s}
+69. Ra2 {/0 0.007s} Kb6 {/0 0.025s} 70. Ra1 {/0 0.006s} Kb5 {/0 0.026s}
+71. Ra2 {/0 0.007s} Kb4 {/0 0.025s} 72. Ra1 {/0 0.005s} Kb5 {/0 0.021s}
+73. Ra2 {/0 0.007s} Kb4 {/0 0.025s} 74. Ra1 {/0 0.005s} Kc4 {/0 0.019s}
+75. Ra2 {/0 0.007s} Kc5 {/0 0.023s} 76. Ra1 {/0 0.008s} Kc4 {/0 0.026s}
+77. Ra2 {/0 0.007s} Kc5 {/0 0.023s} 78. Ra1 {/0 0.008s} Kc6 {/0 0.025s}
+79. Ra2 {/0 0.008s} Kb6 {/0 0.026s} 80. Ra1 {/0 0.007s} Kb7 {/0 0.025s}
+81. Ra2 {/0 0.007s} Kb8 {/0 0.024s} 82. Ra1 {/0 0.006s} Kc7 {/0 0.021s}
+83. Ra2 {/0 0.009s} Kb8 {/0 0.031s} 84. Ra1 {/0 0.006s} Kc7 {/0 0.022s}
+85. Ra2 {/0 0.009s} Kc6 {/0 0.028s} 86. Ra1 {/0 0.008s} Kc5 {/0 0.026s}
+87. Ra2 {/0 0.009s} Kc4 {/0 0.027s} 88. Ra1 {/0 0.007s} Kc5 {/0 0.025s}
+89. Ra2 {/0 0.009s} Kc6 {/0 0.025s} 90. Ra1 {/0 0.009s} Kd5 {/0 0.024s}
+91. Ra2 {/0 0.009s} Kd4 {/0 0.026s} 92. Ra1 {/0 0.007s} Kd3 {/0 0.024s}
+93. Ra2 {/0 0.007s} Kd4 {/0 0.022s} 94. Ra1 {/0 0.007s} Kd3 {/0 0.024s}
+95. Ra2 {/0 0.007s} Ke2 {/0 0.021s} 96. Ka1+ {/0 0.002s} Kd1 {/0 0.009s}
+97. Kb1 {/0 0.005s} Ke1 {/0 0.020s} 98. Rb2 {/0 0.006s} Kd1 {/0 0.026s}
+99. Ra2 {/0 0.005s} Ke1 {/0 0.020s} 100. Rb2 {/0 0.006s} Kf1 {/0 0.025s}
+101. Ka1 {/0 0.006s} Nc6 {/0 0.028s} 102. Ka2 {/0 0.008s} Na5 {/0 0.059s}
+103. Ka1 {/0 0.007s} Ba3 {/0 0.031s} 104. Ra2 {/0 0.005s} Bxc1 {/0 0.012s}
+105. Rxa5 {/0 0.004s} Bf4 {/0 0.026s} 106. Ka2 {/0 0.009s} Ke1 {/0 0.046s}
+107. Ka1 {/0 0.010s} Kf1 {/0 0.040s} 108. Ka2 {/0 0.009s} Ke1 {/0 0.045s}
+109. Ka1 {/0 0.010s} Kxf2 {/0 0.039s} 110. Ra2+ {/0 0.005s} Ke1 {/0 0.010s}
+111. Kb1 {/0 0.004s} Kd1 {/0 0.045s} 112. Ra7 {/0 0.005s} Kd2 {/0 0.031s}
+113. Ra2+ {/0 0.006s} Kc3 {/0 0.011s} 114. Ra3+ {/0 0.006s} Kb4 {/0 0.010s}
+115. Ra2 {/0 0.004s} Kb3 {/0 0.057s} 116. Ra7 {/0 0.005s} Kb4 {/0 0.039s}
+117. Ra2 {/0 0.007s} Kb3 {/0 0.057s} 118. Ra7 {/0 0.005s} Kc3 {/0 0.039s}
+119. Ra2 {/0 0.006s} Kb4 {/0 0.051s} 120. Ra7 {/0 0.006s} Kb3 {/0 0.041s}
+121. Ra2 {/0 0.005s} Kb4 {/0 0.058s} 122. Ra7 {/0 0.006s} Kb3 {/0 0.041s}
+123. Ra2 {/0 0.005s} Kc3 {/0 0.056s} 124. Ra3+ {/0 0.006s} Kd2 {/0 0.008s}
+125. Ra2+ {/0 0.004s} Kd1 {/0 0.009s} 126. Ra7 {/0 0.005s} Ke1 {/0 0.032s}
+127. Ra2 {/0 0.007s} Kf1 {/0 0.045s} 128. Ra7 {/0 0.004s} Ke2 {/0 0.037s}
+129. Ra2+ {/0 0.007s} Kd3 {/0 0.013s} 130. Ra3+ {/0 0.006s} Kd4 {/0 0.013s}
+131. Ra2 {/0 0.005s} Kc5 {/0 0.063s} 132. Ra5+ {/0 0.007s} Kb6 {/0 0.015s}
+133. Ra2 {/0 0.004s} Kb5 {/0 0.066s} 134. Ra7 {/0 0.006s} Kb6 {/0 0.040s}
+135. Ra2 {/0 0.004s} Kb5 {/0 0.065s} 136. Ra7 {/0 0.006s} Kc5 {/0 0.041s}
+137. Ra2 {/0 0.009s} Kb6 {/0 0.062s} 138. Rb2+ {/0 0.008s} Ka5 {/0 0.017s}
+139. Ka1 {/0 0.006s} Be5 {/0 0.040s} 140. Ka2 {/0 0.002s} Bxb2 {/0 0.022s}
+141. Kxb2 {/0 0.002s} Ka4 {/0 0.012s} 142. Ka1 {/0 0.002s} Ka3 {/0 0.008s}
+143. Kb1 {/0 0.001s} Ka4 {/0 0.008s} 144. Ka1 {/0 0.002s} Ka3 {/0 0.009s}
+145. Kb1 {/0 0.001s} Kb3 {/0 0.008s} 146. Ka1 {/0 0.002s} Kc2 {/0 0.008s}
+147. Ka2 {/0 0.001s} Ra8# {/0 0.007s, Black mates} 0-1
+
