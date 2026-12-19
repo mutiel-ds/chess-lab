@@ -1,0 +1,49 @@
+[Event "Fastchess Tournament"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "1"]
+[White "ab3"]
+[Black "rnd"]
+[Result "0-1"]
+[EngineWhiteName "chess-lab alphabeta(d=3,q=1)"]
+[EngineWhiteAuthor "mutiel-ds"]
+[EngineBlackName "chess-lab random(seed=1)"]
+[EngineBlackAuthor "mutiel-ds"]
+[SetUp "1"]
+[FEN "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5"]
+[GameDuration "00:00:00"]
+[GameStartTime "2026-12-17T20:12:37 +0100"]
+[GameEndTime "2026-12-17T20:12:38 +0100"]
+[PlyCount "9"]
+[Termination "time forfeit"]
+[TimeControl "0.3"]
+[ECO "C77"]
+[Opening "Ruy Lopez: Morphy Defense, Bayreuth Variation"]
+
+5. Bxc6 {/0 0.132s} Bb4 {/0 0.000s} 6. a3 {/0 0.068s} Bxa3 {/0 0.000s}
+7. Bxd7+ {/0 0.053s} Kf8 {/0 0.000s} 8. Bxc8 {/0 0.041s} Ng8 {/0 0.000s}
+9. Bxb7 {/0 0.043s, White loses on time (37ms overrun)} 0-1
+
+[Event "Fastchess Tournament"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "1"]
+[White "rnd"]
+[Black "ab3"]
+[Result "1-0"]
+[EngineWhiteName "chess-lab random(seed=1)"]
+[EngineWhiteAuthor "mutiel-ds"]
+[EngineBlackName "chess-lab alphabeta(d=3,q=1)"]
+[EngineBlackAuthor "mutiel-ds"]
+[SetUp "1"]
+[FEN "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5"]
+[GameDuration "00:00:10"]
+[GameStartTime "2026-12-17T20:12:37 +0100"]
+[GameEndTime "2026-12-17T20:12:48 +0100"]
+[PlyCount "5"]
+[Termination "time forfeit"]
+[TimeControl "0.3"]
+
+5. Nxe5 {/0 0.000s} Nxe5 {/0 0.027s} 6. d3 {/0 0.000s} a5 {/0 0.241s}
+7. Rg1 {/0 0.000s, Black loses on time (98ms overrun)} 1-0
+

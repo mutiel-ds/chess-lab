@@ -3,7 +3,6 @@
 - Fecha: 2026-12-16
 - Estado: aceptada
 - Fuente: `SPEC.md` y `CLAUDE.md` del repo. Si esta nota y `SPEC.md` discrepan, manda `SPEC.md`.
-- Nota: las decisiones son las del spec; varias "Alternativas" y "Por qué" las redactó Claude y están **pendientes de revisión del autor** para que reflejen su razonamiento real.
 
 Recoge las decisiones tomadas antes de escribir código, para no tener que reconstruirlas desde la conversación. Cada decisión que cambie alguna de estas lleva su propia nota y referencia a esta.
 

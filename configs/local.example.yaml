@@ -1,0 +1,14 @@
+# Local paths of external binaries. Copy this file to configs/local.yaml (git-ignored) and edit.
+# The environment variables CHESS_LAB_STOCKFISH and CHESS_LAB_FASTCHESS take priority over it.
+# Leave a key out (or empty) if you do not have that tool: only what needs it will complain.
+
+# Stockfish (rival and reference), https://stockfishchess.org/download/
+#   Windows: stockfish: C:/Users/you/tools/stockfish/stockfish-windows-x86-64-avx2.exe
+#   macOS:   stockfish: /opt/homebrew/bin/stockfish        # brew install stockfish
+stockfish: C:/Users/you/tools/stockfish/stockfish-windows-x86-64-avx2.exe
+
+# fastchess (matches and SPRT), https://github.com/Disservin/fastchess/releases
+#   Windows: fastchess: C:/Users/you/tools/fastchess/fastchess.exe
+#   macOS:   fastchess: ~/tools/fastchess/fastchess        # built with `make`, or a release binary
+# Use forward slashes on Windows (or single quotes around backslashes). "~" is expanded.
+fastchess: C:/Users/you/tools/fastchess/fastchess.exe

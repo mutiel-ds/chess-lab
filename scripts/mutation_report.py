@@ -6,10 +6,14 @@ Usage (after ``uv run mutmut run``):
 
 Prints the score and the surviving mutants. With ``--min-score`` it exits with
 status 1 when the score is below the threshold. Works on any OS.
+
+On Windows, ``mutmut run`` with its default parallelism can report spurious
+timeouts; run it as ``uv run mutmut run --max-children 2`` there.
 """
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -22,12 +26,23 @@ def main() -> int:
     parser.add_argument("--min-score", type=float, default=None)
     args = parser.parse_args()
 
+    # Mutant names contain non-ASCII characters (e.g. "ǁ" for methods). Force UTF-8 on
+    # both sides so this works on Windows consoles and pipes (cp1252 by default).
+    sys.stdout.reconfigure(encoding="utf-8")
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     subprocess.run(
-        [sys.executable, "-m", "mutmut", "export-cicd-stats"], check=True, capture_output=True
+        [sys.executable, "-m", "mutmut", "export-cicd-stats"],
+        check=True,
+        capture_output=True,
+        env=env,
     )
     stats = json.loads(STATS_FILE.read_text(encoding="utf-8"))
     results = subprocess.run(
-        [sys.executable, "-m", "mutmut", "results"], check=True, capture_output=True, text=True
+        [sys.executable, "-m", "mutmut", "results"],
+        check=True,
+        capture_output=True,
+        encoding="utf-8",
+        env=env,
     ).stdout
     survivors = [line.split(":")[0].strip() for line in results.splitlines() if "survived" in line]
 
