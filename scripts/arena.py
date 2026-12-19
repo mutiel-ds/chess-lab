@@ -64,7 +64,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ]
     openings = load_openings(ROOT / config["openings"])
 
-    match = run_match(*players, openings, config["pairs"], config["claim_draws"])
+    player_a, player_b = players
+    match = run_match(player_a, player_b, openings, config["pairs"], config["claim_draws"])
 
     summary = f"Semilla: {seed}\nAperturas: {config['openings']} ({len(openings)})\n"
     summary += format_summary(match, control=config["control"], claim_draws=config["claim_draws"])

@@ -12,6 +12,7 @@ timeouts; run it as ``uv run mutmut run --max-children 2`` there.
 """
 
 import argparse
+import io
 import json
 import os
 import subprocess
@@ -28,7 +29,8 @@ def main() -> int:
 
     # Mutant names contain non-ASCII characters (e.g. "ǁ" for methods). Force UTF-8 on
     # both sides so this works on Windows consoles and pipes (cp1252 by default).
-    sys.stdout.reconfigure(encoding="utf-8")
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     subprocess.run(
         [sys.executable, "-m", "mutmut", "export-cicd-stats"],

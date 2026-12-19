@@ -6,6 +6,8 @@ from chess_engine.eval.stats import EloEstimate, analyze
 
 def format_elo(elo: EloEstimate) -> str:
     if elo.value is not None:
+        # analyze() defines the bounds whenever it defines the value.
+        assert elo.lower is not None and elo.upper is not None
         margin = (elo.upper - elo.lower) / 2
         return (
             f"Elo: {elo.value:+.1f} "

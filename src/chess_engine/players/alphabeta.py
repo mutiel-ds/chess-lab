@@ -55,7 +55,9 @@ def order_moves(board: chess.Board, moves: list[chess.Move]) -> list[chess.Move]
             return (0, 0)
         # The destination of an en passant capture is empty: the victim is a pawn.
         victim = board.piece_type_at(move.to_square) or chess.PAWN
-        return (-victim, board.piece_type_at(move.from_square))
+        attacker = board.piece_type_at(move.from_square)
+        assert attacker is not None  # a legal move starts on an occupied square
+        return (-victim, attacker)
 
     # The sort is stable and every capture has a negative first component.
     return sorted(moves, key=key)

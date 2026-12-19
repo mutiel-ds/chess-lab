@@ -1,7 +1,7 @@
 """Play a single game between two players."""
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 
 import chess
 
@@ -84,6 +84,7 @@ def play_game(
     return GameRecord(
         start_fen=initial_fen,
         moves=tuple(moves),
-        result=outcome.result(),
+        # Outcome.result() is typed str, but it only returns these three values.
+        result=cast(Result, outcome.result()),
         termination=outcome.termination,
     )
