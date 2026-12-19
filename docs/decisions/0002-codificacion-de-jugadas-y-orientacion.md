@@ -34,3 +34,9 @@
 - **Regla de 50**: `min(halfmove_clock / 100, 1)`. Satura en 100 medias jugadas, que es cuando se pueden reclamar tablas.
 - **Repetición**: depende del historial del tablero; desde una FEN suelta los dos planos valen 0.
 - **Subpromociones**: índice `4096 + columna_origen·9 + dirección·3 + pieza`, con dirección 0/1/2 = captura a la izquierda / avance / captura a la derecha (en coordenadas orientadas) y pieza 0/1/2 = caballo / alfil / torre. Así los 9 logits de cada columna son contiguos y salen de la capa `d → 9` del token de la fila 7.
+- **Índices no válidos**: `index_to_move` lanza `ValueError`, con el índice en el mensaje, si está fuera de `[0, 4168)` o es una de las 6 subpromociones imposibles. No comprueba la legalidad: de eso se encarga `legal_mask`.
+
+## 5. Implementación (añadido el 2026-12-19)
+
+- Planos en `encoding/planes.py`, jugadas y máscara en `encoding/moves.py`.
+- El espejo vertical vive en un solo sitio, `encoding/orientation.py`, y lo usan los dos: así los planos y los índices no pueden quedar con orientaciones distintas.

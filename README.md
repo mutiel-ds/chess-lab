@@ -5,7 +5,8 @@ Los objetivos, la arquitectura y los hitos están en [`SPEC.md`](SPEC.md); las d
 [`docs/decisions/`](docs/decisions/).
 
 Estado: hito 1 (base) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
-una arena, un adaptador UCI y un envoltorio de `fastchess` para medir contra Stockfish.
+una arena, un adaptador UCI, un envoltorio de `fastchess` para medir contra Stockfish y el encoder que
+usará la red (todavía no hay red).
 
 ## Instalación
 
@@ -33,6 +34,26 @@ uv run python scripts/mutation_report.py
 
 En Windows, usa `uv run mutmut run --max-children 2`: con el paralelismo por defecto
 aparecen timeouts falsos.
+
+## Encoder
+
+`chess_engine.encoding` traduce entre `python-chess` y la red, siempre desde el punto de vista de quien
+mueve (con negras, espejo vertical):
+
+```python
+import chess
+from chess_engine.encoding.moves import index_to_move, legal_mask, move_to_index
+from chess_engine.encoding.planes import encode_board
+
+board = chess.Board()
+planes = encode_board(board)  # float32 [20, 8, 8]: [plano, fila, columna]
+mask = legal_mask(board)  # bool [4168], True en las jugadas legales
+index = move_to_index(chess.Move.from_uci("e2e4"), board.turn)
+move = index_to_move(index, board)  # e2e4
+```
+
+El orden de los planos y la fórmula de los índices están en
+[`docs/decisions/0002`](docs/decisions/0002-codificacion-de-jugadas-y-orientacion.md).
 
 ## Arena
 
