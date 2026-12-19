@@ -1,10 +1,12 @@
 """Board -> input planes (see docs/decisions/0002).
 
-Contract only: the implementation is written by the author (core piece).
+Every plane is expressed from the point of view of the side to move.
 """
 
 import chess
 import numpy as np
+
+from .orientation import get_square_rank_file
 
 NUM_PLANES = 20
 
@@ -40,4 +42,38 @@ def encode_board(board: chess.Board) -> np.ndarray:
 
     Must not modify ``board``.
     """
-    raise NotImplementedError
+    encoded_board: np.ndarray = np.zeros(
+        shape=(NUM_PLANES, 8, 8), dtype=np.float32
+    )  # Shape: [NUM_PLANES, 8, 8]
+    turn: chess.Color = board.turn  # chess.WHITE or chess.BLACK
+    opponent: chess.Color = not turn
+
+    # Piece planes
+    for piece_type in chess.PIECE_TYPES:  # chess.PAWN..chess.KING
+        for color in chess.COLORS:  # chess.WHITE or chess.BLACK
+            piece_set: chess.SquareSet = board.pieces(piece_type, color)
+            for original_square in piece_set:
+                rank, file = get_square_rank_file(original_square, turn)
+                plane = piece_type - 1 + (OWN_PIECES if color == turn else OPP_PIECES)
+
+                encoded_board[plane, rank, file] = 1.0
+
+    # Castling planes
+    encoded_board[OWN_KINGSIDE] = board.has_kingside_castling_rights(turn)
+    encoded_board[OWN_QUEENSIDE] = board.has_queenside_castling_rights(turn)
+    encoded_board[OPP_KINGSIDE] = board.has_kingside_castling_rights(opponent)
+    encoded_board[OPP_QUEENSIDE] = board.has_queenside_castling_rights(opponent)
+
+    # En passant plane
+    if board.ep_square is not None and board.has_legal_en_passant():
+        rank, file = get_square_rank_file(board.ep_square, turn)
+        encoded_board[EN_PASSANT, rank, file] = 1.0
+
+    # Halfmove plane
+    encoded_board[HALFMOVE] = min(board.halfmove_clock / 100, 1.0)
+
+    # Repetition planes
+    encoded_board[REPETITION_1] = board.is_repetition(2)
+    encoded_board[REPETITION_2] = board.is_repetition(3)
+
+    return encoded_board
