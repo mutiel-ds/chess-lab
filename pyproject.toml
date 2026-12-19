@@ -15,8 +15,10 @@ dependencies = [
 [dependency-groups]
 dev = [
     "mutmut>=3.10.0",
+    "mypy>=2.5.0",
     "pytest",
     "ruff",
+    "types-pyyaml>=6.0.12.20261217",
 ]
 
 [build-system]
@@ -31,6 +33,12 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+files = ["src", "scripts"]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
