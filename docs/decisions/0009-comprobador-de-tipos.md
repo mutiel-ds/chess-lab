@@ -1,6 +1,8 @@
 # 0009 — Comprobador de tipos: mypy en modo estricto
 
-Estado: propuesta
+- Fecha: 2026-12-19
+- Estado: aceptada (2026-12-19)
+- Relacionada: `SPEC.md` §3; 0004 (TDD y mutation testing)
 
 ## Contexto
 

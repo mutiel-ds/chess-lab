@@ -25,7 +25,7 @@ Comparaciones siempre a igualdad de cómputo, datos y tiempo por jugada.
 ## 3. Stack
 
 - Python, PyTorch, `python-chess` (reglas, FEN/PGN, UCI). MCTS y resto de piezas propias.
-- `uv`, `ruff`, `pytest`, `mutmut` (mutation testing), GitHub Actions (Linux, macOS y Windows).
+- `uv`, `ruff`, `mypy` (tipos, modo estricto), `pytest`, `mutmut` (mutation testing), GitHub Actions (Linux, macOS y Windows).
 - W&B para experimentos; Hugging Face Hub para datasets procesados y pesos; GitHub para código y configs. Descargas en bruto de Lichess solo en local.
 - `fastchess` (arena y SPRT), Stockfish (rival y referencia), `lichess-bot` (al final).
 - Código agnóstico al dispositivo (`cuda`, `mps`, `cpu`) y a la plataforma: desarrollo, pruebas **y entrenamiento** deben poder ejecutarse indistintamente en el Mac mini (MPS) o en Windows nativo (CUDA). WSL2 es opcional y nunca un requisito.

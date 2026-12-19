@@ -15,7 +15,7 @@ El objetivo del proyecto es que yo aprenda, no solo obtener código.
 
 ## Reglas técnicas
 
-- Python con `uv`; formato y lint con `ruff`; tests con `pytest`; mutation testing con `mutmut` (en local y en CI). CI en Linux, macOS y Windows.
+- Python con `uv`; formato y lint con `ruff`; tipos con `mypy` en modo estricto (`src/` y `scripts/`); tests con `pytest`; mutation testing con `mutmut` (en local y en CI). CI en Linux, macOS y Windows.
 - Cada PR que toca `src/` informa de los mutantes supervivientes del código cambiado: matarlos con un test o justificar que son equivalentes.
 - PyTorch, código agnóstico al dispositivo (`cuda`, `mps`, `cpu`); nada de `.cuda()` directo.
 - Todo (desarrollo, pruebas y entrenamiento) debe funcionar en Mac mini y en Windows nativo; WSL2 nunca puede ser requisito. Usa `pathlib`, scripts en Python o tareas de `uv` (no solo-bash) y rutas de binarios externos por configuración.
