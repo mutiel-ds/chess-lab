@@ -105,3 +105,8 @@ def test_the_stem_is_convolution_then_batch_norm_then_relu(make_input):
     backbone = make_backbone()
     kinds = [type(module) for module in backbone.stem]
     assert kinds == [torch.nn.Conv2d, torch.nn.BatchNorm2d, torch.nn.ReLU]
+
+
+def test_the_board_size_in_the_error_comes_from_the_last_two_axes():
+    with pytest.raises(ValueError, match=r"got \(4, 4\)"):
+        make_backbone()(torch.zeros(20, 4, 4))

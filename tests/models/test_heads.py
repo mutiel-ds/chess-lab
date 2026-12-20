@@ -179,3 +179,10 @@ def test_the_smallest_valid_head_sizes_are_accepted(cls, options):
 @pytest.mark.parametrize("cls", [FromToPolicyHead, LinearFromToPolicyHead, WDLValueHead])
 def test_heads_expose_the_d_they_expect(cls):
     assert cls(D).d == D
+
+
+def test_head_defaults_are_64_for_the_dot_product_and_8_by_128_for_the_value_head():
+    assert FromToPolicyHead(D).dim == 64
+    value_head = WDLValueHead(D)
+    assert value_head.reduce.out_features == 8
+    assert value_head.mix.out_features == 128
