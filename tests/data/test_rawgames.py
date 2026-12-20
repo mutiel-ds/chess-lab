@@ -48,7 +48,8 @@ def test_result_of_every_game_is_found_in_the_headers():
 
 def test_has_eval_looks_only_at_the_movetext():
     with_eval, without = split(
-        make_game("aaaaaaaa") + make_game("bbbbbbbb", with_eval=False, extra_headers=[("Note", "x")])
+        make_game("aaaaaaaa")
+        + make_game("bbbbbbbb", with_eval=False, extra_headers=[("Note", "x")])
     )
 
     assert with_eval.has_eval

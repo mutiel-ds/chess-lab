@@ -184,9 +184,8 @@ def test_the_server_cuts_right_after_the_headers(serve):
 def test_retries_are_limited_and_the_error_says_where_it_stopped(serve):
     url, plan = serve(PAYLOAD, cuts=[200] + [0] * 20)
 
-    with pytest.raises(SourceError) as error:
-        with http(url, max_retries=3) as stream:
-            read_all(stream)
+    with pytest.raises(SourceError) as error, http(url, max_retries=3) as stream:
+        read_all(stream)
 
     message = str(error.value)
     assert "3 retries" in message
@@ -200,9 +199,11 @@ def test_the_wait_between_retries_grows_and_is_capped(serve):
     url, _ = serve(PAYLOAD, cuts=[0] * 20)
     waits = []
 
-    with pytest.raises(SourceError):
-        with HttpStream(url, max_retries=8, backoff=1.0, max_wait=10.0, sleep=waits.append) as s:
-            read_all(s)
+    with (
+        pytest.raises(SourceError),
+        HttpStream(url, max_retries=8, backoff=1.0, max_wait=10.0, sleep=waits.append) as stream,
+    ):
+        read_all(stream)
 
     assert waits == [1.0, 2.0, 4.0, 8.0, 10.0, 10.0, 10.0, 10.0]
 
@@ -272,9 +273,8 @@ def test_a_5xx_that_never_ends_exhausts_the_retries(serve):
 def test_a_changed_etag_on_resume_is_an_error(serve):
     url, _ = serve(PAYLOAD, cuts=[100, None], etags={1: '"v2"'})
 
-    with pytest.raises(SourceChangedError, match="ETag") as error:
-        with http(url) as stream:
-            read_all(stream)
+    with pytest.raises(SourceChangedError, match="ETag") as error, http(url) as stream:
+        read_all(stream)
 
     assert '"v1"' in str(error.value)
     assert '"v2"' in str(error.value)
@@ -290,23 +290,20 @@ def test_a_changed_last_modified_is_an_error_when_there_is_no_etag(serve):
         cuts=[100, None],
     )
 
-    with pytest.raises(SourceChangedError, match="Last-Modified"):
-        with http(url) as stream:
-            read_all(stream)
+    with pytest.raises(SourceChangedError, match="Last-Modified"), http(url) as stream:
+        read_all(stream)
 
 
 def test_a_server_that_ignores_range_is_an_error(serve):
     url, _ = serve(PAYLOAD, cuts=[100, None], honor_range=False)
 
-    with pytest.raises(SourceError, match="Range"):
-        with http(url) as stream:
-            read_all(stream)
+    with pytest.raises(SourceError, match="Range"), http(url) as stream:
+        read_all(stream)
 
 
 def test_an_etag_that_disappears_on_resume_is_an_error(serve):
     url, plan = serve(PAYLOAD, cuts=[100, None])
     plan.etags[1] = ""  # an empty ETag header is a different validator
 
-    with pytest.raises(SourceChangedError):
-        with http(url) as stream:
-            read_all(stream)
+    with pytest.raises(SourceChangedError), http(url) as stream:
+        read_all(stream)

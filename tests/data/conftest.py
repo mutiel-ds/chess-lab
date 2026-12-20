@@ -60,7 +60,9 @@ def make_game(
             parts.append(f"{number}... {black} {{ [%eval 0.{number + 1}] [%clk 0:04:59] }}")
         else:
             parts.append(f"{number}. {white} {number}... {black}")
-    movetext = " ".join(parts + [result])
+    # The movetext always ends with a valid token, even when the Result tag is odd.
+    token = result if result in ("1-0", "0-1", "1/2-1/2", "*") else "*"
+    movetext = " ".join([*parts, token])
     return "\n".join(lines) + "\n\n" + movetext + "\n\n"
 
 

@@ -122,10 +122,19 @@ def test_force_overwrites(tmp_path):
     dump = write_dump(tmp_path)
     data = tmp_path / "d"
     script = load_script()
-    script.main([str(write_config(tmp_path, quota=2)), "--source", str(dump), "--data-dir", str(data)])
+    script.main(
+        [str(write_config(tmp_path, quota=2)), "--source", str(dump), "--data-dir", str(data)]
+    )
 
     script.main(
-        [str(write_config(tmp_path, quota=4)), "--source", str(dump), "--data-dir", str(data), "--force"]
+        [
+            str(write_config(tmp_path, quota=4)),
+            "--source",
+            str(dump),
+            "--data-dir",
+            str(data),
+            "--force",
+        ]
     )
 
     manifest = json.loads((data / "raw" / "sample.manifest.json").read_text(encoding="utf-8"))

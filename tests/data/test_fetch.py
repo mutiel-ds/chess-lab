@@ -65,7 +65,10 @@ def test_rejected_games_are_skipped_without_counting_towards_the_quota(tmp_path)
 
 def test_it_stops_as_soon_as_the_quota_is_met(tmp_path):
     rng = random.Random(0)
-    games = [make_game(f"{rng.getrandbits(40):010x}"[:8]) for _ in range(20000)]
+    games = [
+        make_game(f"{i:08d}", extra_headers=[("Noise", f"{rng.getrandbits(400):x}")])
+        for i in range(20000)
+    ]
     dump = tmp_path / "big.pgn.zst"
     dump.write_bytes(dump_bytes(games))
 

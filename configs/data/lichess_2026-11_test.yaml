@@ -1,0 +1,13 @@
+# Lichess standard rated games of 2026-11, test partition (docs/decisions/0011 and 0013).
+# uv run python scripts/fetch_games.py configs/data/lichess_2026-11_test.yaml
+name: lichess_2026-11_test
+source: https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst
+quota: 5000
+filters:
+  elo_above: 2000             # WhiteElo and BlackElo, both strictly above; "?" or missing is out
+  min_estimated_seconds: 180  # TimeControl base + 40 * increment; below this is bullet or faster
+  increment_factor: 40
+  correspondence: keep        # TimeControl "-": keep or drop (0013 §4)
+  require_eval: true          # only games with [%eval] comments
+  exclude_titles: [BOT]       # proposal, 0013 §5
+  exclude_terminations: [Abandoned, Rules infraction]  # proposal, 0013 §5
