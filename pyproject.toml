@@ -8,9 +8,18 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "chess>=2.0,<3",
+    "huggingface-hub>=2.8",
     "numpy>=2.0",
     "pyyaml>=6",
+    "wandb>=0.32",
+    "zstandard>=0.26",
 ]
+
+# Pick exactly one (docs/decisions/0010). On macOS both give the PyPI build, with MPS.
+# Keep the same PyTorch version in both.
+[project.optional-dependencies]
+cpu = ["torch==2.16.*"]
+cuda = ["torch==2.16.*"]
 
 [dependency-groups]
 dev = [
@@ -24,6 +33,25 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cu132", extra = "cuda", marker = "sys_platform != 'darwin'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [tool.uv.build-backend]
 module-name = "chess_engine"
