@@ -1,7 +1,7 @@
 # 0011 — Datos de Lichess: selección, almacenamiento e identidad de posición
 
 - Fecha: 2026-12-20
-- Estado: aceptada (2026-12-20), salvo §3, que está propuesta
+- Estado: aceptada (2026-12-20)
 - Relacionada: 0001 §7 y §8; 0002; `SPEC.md` §5 y §10
 
 ## 1. Meses y tamaños
@@ -25,9 +25,9 @@
 - **Por qué**: se estiman unos 2 GB para 8 M de posiciones (sin medir). Al empaquetar la salida del
   encoder no hay una segunda implementación que pueda desviarse de la primera.
 
-## 3. Dónde viven los datos (propuesta)
+## 3. Dónde viven los datos
 
-- **Propuesta**: entrenar siempre desde el **disco local**, con los `.npy` mapeados en memoria
+- **Decisión**: entrenar siempre desde el **disco local**, con los `.npy` mapeados en memoria
   (`numpy` con `mmap_mode="r"`), y guardar en Hugging Face Hub una copia versionada del dataset
   procesado para el Mac mini o una GPU alquilada.
 - **Disco no es RAM**: con el mapeo en memoria, el sistema carga solo las páginas que se leen y las
