@@ -31,3 +31,9 @@ def make_input():
         return torch.randn(batch, 20, 8, 8, generator=generator)
 
     return make
+
+
+@pytest.fixture(autouse=True)
+def seed_torch():
+    """Heads built without a seed must not depend on which tests ran before."""
+    torch.manual_seed(0)

@@ -135,13 +135,17 @@ def test_value_logits_have_three_classes(batch):
 
 
 def test_value_head_reads_every_square_and_knows_which_is_which():
-    head = WDLValueHead(D, token_dim=2, hidden=8).eval()
+    head = WDLValueHead(D, token_dim=4, hidden=16).eval()
     tokens = make_tokens(1)
     base = head(tokens)
     for token in range(64):
-        other = tokens.clone()
-        other[0, token] += 3.0
-        assert not torch.allclose(head(other), base), token
+        # A ReLU can hide a push in one direction, so try both.
+        responses = []
+        for push in (3.0, -3.0):
+            other = tokens.clone()
+            other[0, token] += push
+            responses.append(not torch.allclose(head(other), base))
+        assert any(responses), token
     swapped = tokens[:, torch.tensor([1, 0, *range(2, 64)])]
     assert not torch.allclose(head(swapped), base)
 
