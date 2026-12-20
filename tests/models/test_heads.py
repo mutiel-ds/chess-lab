@@ -1,10 +1,10 @@
 import chess
 import pytest
 import torch
-from chess_engine.models.base import PolicyHead, ValueHead
-from chess_engine.models.heads import FromToPolicyHead, LinearFromToPolicyHead, WDLValueHead
 
 from chess_engine.encoding.moves import POLICY_SIZE, move_to_index
+from chess_engine.models.base import PolicyHead, ValueHead
+from chess_engine.models.heads import FromToPolicyHead, LinearFromToPolicyHead, WDLValueHead
 
 D = 6
 POLICY_HEADS = [FromToPolicyHead, LinearFromToPolicyHead]
@@ -60,12 +60,15 @@ def test_origin_and_destination_are_not_interchangeable():
     with torch.no_grad():
         head.from_proj.weight.copy_(torch.eye(d))
         head.from_proj.bias.zero_()
-        head.to_proj.weight.copy_(torch.eye(d)[[1, 0, 2, 3]])  # swaps features 0 and 1
+        # Cyclic, not a swap: feature 1 -> 0, 0 -> 2, 2 -> 1. A swap would be symmetric.
+        head.to_proj.weight.zero_()
+        for source, target in ((1, 0), (0, 2), (2, 1), (3, 3)):
+            head.to_proj.weight[target, source] = 1.0
         head.to_proj.bias.zero_()
     tokens = torch.zeros(1, 64, d)
     tokens[0, 10, 0] = 1.0  # origin candidate: feature 0
     tokens[0, 20, 1] = 1.0  # destination candidate: feature 1
-    logits = head(tokens)[0]
+    logits = head(tokens)[0].detach()
     assert logits[10 * 64 + 20] == pytest.approx(1 / d**0.5)
     assert logits[20 * 64 + 10] == pytest.approx(0.0)
 
@@ -115,7 +118,7 @@ def test_underpromotion_layout_inside_a_column():
         head.promotion_proj.weight[:, 0] = torch.arange(1, 10, dtype=torch.float32)
     tokens = torch.zeros(1, 64, D)
     tokens[0, 48 + 5, 0] = 2.0  # column 5 (file f)
-    logits = head(tokens)[0]
+    logits = head(tokens)[0].detach()
     for unit in range(9):
         assert logits[4096 + 5 * 9 + unit] == pytest.approx(unit + 2.0 * (unit + 1))
         assert logits[4096 + 4 * 9 + unit] == pytest.approx(unit)  # nothing from column 4

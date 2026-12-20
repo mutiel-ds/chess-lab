@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+
 from chess_engine.models.registry import (
     BACKBONES,
     ENCODERS,
@@ -104,10 +105,10 @@ def test_an_entry_that_is_not_a_name_or_a_mapping_is_rejected(tiny_config):
 
 def test_an_unknown_top_level_key_lists_the_valid_ones(tiny_config):
     tiny_config["search"] = {"name": "mcts"}
-    with pytest.raises(
-        ValueError,
-        match="Unknown model config key 'search'; known: backbone, encoder, policy_head, value_head",
-    ):
+    expected = (
+        "Unknown model config key 'search'; known: backbone, encoder, policy_head, value_head"
+    )
+    with pytest.raises(ValueError, match=expected):
         build_network(tiny_config)
 
 

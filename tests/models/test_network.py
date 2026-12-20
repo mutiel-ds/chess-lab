@@ -1,12 +1,12 @@
 import pytest
 import torch
+from torch import nn
+
+from chess_engine.encoding.moves import POLICY_SIZE
 from chess_engine.models.base import Backbone, NetworkOutput
 from chess_engine.models.heads import FromToPolicyHead, WDLValueHead
 from chess_engine.models.network import Network
 from chess_engine.models.registry import build_network
-from torch import nn
-
-from chess_engine.encoding.moves import POLICY_SIZE
 
 
 @pytest.mark.parametrize("batch", [1, 2, 5])

@@ -2,10 +2,10 @@ import pathlib
 
 import pytest
 import torch
-from chess_engine.models.checkpoint import FORMAT_VERSION, load_checkpoint, save_checkpoint
-from chess_engine.models.network import Network
 
 from chess_engine.device import resolve_device
+from chess_engine.models.checkpoint import FORMAT_VERSION, load_checkpoint, save_checkpoint
+from chess_engine.models.network import Network
 
 
 def outputs(network, x):

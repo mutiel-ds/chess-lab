@@ -2,6 +2,7 @@ import copy
 
 import pytest
 import torch
+
 from chess_engine.models.registry import build_network
 
 # A tiny network: the tests run on the CPU and must be fast.

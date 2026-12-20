@@ -1,6 +1,7 @@
 import chess
 import pytest
 import torch
+
 from chess_engine.models.base import Backbone, grid_to_tokens
 from chess_engine.models.resnet import ResNetBackbone
 
@@ -48,7 +49,7 @@ def test_grid_to_tokens_numbers_squares_like_python_chess():
             assert tokens[0, square, channel] == square + 100 * channel
 
 
-@pytest.mark.parametrize("square", [chess.H1, chess.F1, chess.A8, chess.B3])
+@pytest.mark.parametrize("square", [chess.H1, chess.F1, chess.G1, chess.A8])
 def test_token_i_describes_square_i_not_its_transpose(make_input, square):
     # With one block, a change in the input can only reach squares within 3 steps. The
     # transposed square (rank and file swapped) is farther than that from these corners
