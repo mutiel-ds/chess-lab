@@ -199,6 +199,8 @@ class HttpStream(ByteSource):
     # -- reading ----------------------------------------------------------------------------
 
     def read(self, size: int = -1) -> bytes:
+        if size == 0:
+            return b""
         if size is None or size < 0:
             chunks = []
             while chunk := self.read(1 << 20):

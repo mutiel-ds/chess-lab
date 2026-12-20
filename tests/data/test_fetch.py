@@ -1,8 +1,11 @@
 """The whole pipeline: stream, filter, stop at the quota, write the PGN and the manifest."""
 
 import hashlib
+import inspect
 import json
+import os
 import random
+from pathlib import Path
 
 import pytest
 import yaml
@@ -385,7 +388,7 @@ def test_a_second_run_replaces_the_files_of_the_first(tmp_path):
 def test_reading_over_http_gives_the_same_files_as_reading_the_file(tmp_path, serve):
     games = [make_game(i) for i in ids(20)]
     payload = dump_bytes(games, frames=2)
-    url, _ = serve(payload, etag='"abc123"')
+    url, _ = serve(payload, etag='"abc123"', last_modified="Wed, 01 Oct 2026 00:00:00 GMT")
 
     over_http = fetch_games(FetchConfig("sample", url, 8, Filters()), tmp_path / "http")
     local = run(tmp_path, games, quota=8, frames=2, out="local")
@@ -394,6 +397,7 @@ def test_reading_over_http_gives_the_same_files_as_reading_the_file(tmp_path, se
     source = over_http.manifest["source"]
     assert source["location"] == url
     assert source["etag"] == '"abc123"'
+    assert source["last_modified"] == "Wed, 01 Oct 2026 00:00:00 GMT"
     assert source["size"] == len(payload)
 
 
@@ -436,8 +440,8 @@ def test_progress_is_reported_periodically_and_at_the_end(tmp_path):
     assert all(p.quota == 100 for p in seen)
     assert seen[-1].bytes_read > 0
     assert seen[-1].total_bytes == (tmp_path / "dump.pgn.zst").stat().st_size
-    assert seen[-1].finished
-    assert not seen[0].finished
+    assert seen[-1].finished is True
+    assert seen[0].finished is False
 
 
 def test_progress_counts_only_selected_games_as_selected(tmp_path):
@@ -527,3 +531,116 @@ def test_bad_filters_are_reported_with_the_config_path(tmp_path):
 
     with pytest.raises(ValueError, match="bad"):
         FetchConfig.from_yaml(path)
+
+
+# --- Details of the output and of the configuration ------------------------------------------
+
+
+def test_a_complete_run_has_no_note(tmp_path):
+    assert run(tmp_path, [make_game(i) for i in ids(2)], quota=2).manifest["note"] is None
+
+
+def test_the_note_of_an_incomplete_run_gives_the_counts(tmp_path):
+    note = run(tmp_path, [make_game(i) for i in ids(4)], quota=10).manifest["note"]
+
+    assert note == (
+        "The source ended after 4 selected games, before the quota of 10; 4 games were examined."
+    )
+
+
+def test_the_manifest_is_indented_so_that_it_can_be_read_and_diffed(tmp_path):
+    result = run(tmp_path, [make_game()], quota=1)
+
+    text = result.manifest_path.read_text(encoding="utf-8")
+    assert text.startswith('{\n  "format_version": 1,\n')
+    assert text.endswith("}\n")
+
+
+def test_the_output_frame_carries_a_checksum(tmp_path):
+    result = run(tmp_path, [make_game()], quota=1)
+
+    assert zstandard.get_frame_parameters(result.pgn_path.read_bytes()).has_checksum
+
+
+def test_nothing_looks_complete_while_the_run_is_in_progress(tmp_path):
+    seen = []
+
+    def spy(progress):
+        seen.append(sorted(p.name for p in (tmp_path / "out").iterdir()))
+
+    run(tmp_path, [make_game(i) for i in ids(6)], quota=6, progress=spy, progress_every=2)
+
+    assert len(seen) == 4
+    assert all(names == ["sample.pgn.zst.part"] for names in seen)
+
+
+def test_the_manifest_is_the_last_file_to_appear(tmp_path, monkeypatch):
+    calls = []
+    real = os.replace
+
+    def spy(source, destination):
+        calls.append((Path(source).name, Path(destination).name))
+        real(source, destination)
+
+    monkeypatch.setattr(os, "replace", spy)
+
+    run(tmp_path, [make_game()], quota=1)
+
+    assert calls == [
+        ("sample.pgn.zst.part", "sample.pgn.zst"),
+        ("sample.manifest.json.part", "sample.manifest.json"),
+    ]
+
+
+def test_a_run_that_dies_before_the_manifest_does_not_look_complete(tmp_path, monkeypatch):
+    run(tmp_path, [make_game(i) for i in ids(3)], quota=3)
+    real = os.replace
+
+    def die_on_the_manifest(source, destination):
+        if str(destination).endswith(".manifest.json"):
+            raise OSError("disk unplugged")
+        real(source, destination)
+
+    monkeypatch.setattr(os, "replace", die_on_the_manifest)
+
+    with pytest.raises(OSError, match="disk unplugged"):
+        run(tmp_path, [make_game(i) for i in ids(3, start=50)], quota=3)
+
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["sample.pgn.zst"]
+
+
+def test_the_progress_interval_defaults_to_one_hundred_thousand_games():
+    assert inspect.signature(fetch_games).parameters["progress_every"].default == 100_000
+
+
+@pytest.mark.parametrize("name", ["X", "a.b", "lichess_2026-09_train", ".hidden"])
+def test_safe_names_are_accepted(name):
+    assert FetchConfig.from_mapping({"name": name, "source": "s", "quota": 1}).name == name
+
+
+def test_the_error_for_a_bad_name_says_what_is_allowed():
+    with pytest.raises(ValueError, match="safe file name"):
+        FetchConfig.from_mapping({"name": "a/b", "source": "s", "quota": 1})
+
+
+@pytest.mark.parametrize("source", [5, "", None, ["x"]])
+def test_the_source_must_be_a_non_empty_string(source):
+    with pytest.raises(ValueError, match="source must be a path or URL"):
+        FetchConfig.from_mapping({"name": "n", "source": source, "quota": 1})
+
+
+def test_the_error_for_a_bad_quota_says_what_is_allowed():
+    with pytest.raises(ValueError, match="quota must be a positive integer"):
+        FetchConfig.from_mapping({"name": "n", "source": "s", "quota": 0})
+
+
+def test_the_yaml_is_read_as_utf8(tmp_path):
+    path = tmp_path / "cfg.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {"name": "n", "source": "dumps/ñandú.pgn.zst", "quota": 1}, allow_unicode=True
+        ),
+        encoding="utf-8",
+    )
+
+    assert FetchConfig.from_yaml(path).source == "dumps/ñandú.pgn.zst"

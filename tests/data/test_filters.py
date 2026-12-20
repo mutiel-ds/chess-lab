@@ -315,6 +315,11 @@ def test_lists_in_the_mapping_become_tuples():
     assert Filters.from_mapping({"exclude_titles": ["BOT", "GM"]}).exclude_titles == ("BOT", "GM")
 
 
+@pytest.mark.parametrize("key", ["elo_above", "min_estimated_seconds", "increment_factor"])
+def test_zero_is_a_valid_number(key):
+    assert getattr(Filters.from_mapping({key: 0}), key) == 0
+
+
 def test_unknown_keys_are_rejected():
     with pytest.raises(ValueError, match="elo_abov"):
         Filters.from_mapping({"elo_abov": 2000})

@@ -105,6 +105,7 @@ class Plan:
     last_modifieds: dict[int, str] = field(default_factory=dict)
     cuts: list[int | None] = field(default_factory=list)  # body bytes sent before cutting
     statuses: dict[int, int] = field(default_factory=dict)
+    content_ranges: dict[int, str | None] = field(default_factory=dict)  # None omits the header
     honor_range: bool = True
     send_length: bool = True
     requests: list[dict] = field(default_factory=list)
@@ -132,7 +133,9 @@ def _handler(plan: Plan):
                 body = body[start:]
                 self.send_response(206)
                 total = len(plan.payload)
-                self.send_header("Content-Range", f"bytes {start}-{total - 1}/{total}")
+                content_range = plan.content_ranges.get(index, f"bytes {start}-{total - 1}/{total}")
+                if content_range is not None:
+                    self.send_header("Content-Range", content_range)
             else:
                 self.send_response(200)
             etag = plan.etags.get(index, plan.etag)

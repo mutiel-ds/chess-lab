@@ -5,7 +5,12 @@ import io
 import pytest
 from conftest import make_game
 
-from chess_engine.data.rawgames import PgnFormatError, TruncatedDumpError, split_games
+from chess_engine.data.rawgames import (
+    PgnFormatError,
+    TruncatedDumpError,
+    parse_header_line,
+    split_games,
+)
 
 
 def split(text: str, **kwargs):
@@ -146,3 +151,46 @@ def test_an_unfinished_game_marked_with_a_star_result_is_not_truncated():
     (game,) = split(make_game(result="*"))
 
     assert game.headers["Result"] == "*"
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        (b'[Event "Rated Blitz game"]\n', ("Event", "Rated Blitz game")),
+        (b'  [Event "x"]  \r\n', ("Event", "x")),
+        (b'[Event ""]', ("Event", "")),
+        (b'[Event "]', ("Event", '"')),
+        (b'[Event x"]', ("Event", 'x"')),
+        (b'[Event "x]', ("Event", '"x')),
+        (b"[Event x]", ("Event", "x")),
+        (b"[Event]", ("Event", "")),
+        (b'[Event "a b c"]', ("Event", "a b c")),
+    ],
+)
+def test_parse_header_line(line, expected):
+    assert parse_header_line(line) == expected
+
+
+@pytest.mark.parametrize(
+    "line", [b'Event "x"]', b'[Event "x"', b"1. e4 e5", b"", b"\n", b'[Site "https://lich']
+)
+def test_a_line_that_is_not_a_complete_tag_is_not_a_header(line):
+    assert parse_header_line(line) is None
+
+
+def test_invalid_utf8_in_a_header_is_replaced_not_fatal():
+    assert parse_header_line(b'[Wh\xffite "Zo\xff"]') == ("Wh\ufffdite", "Zo\ufffd")
+
+
+def test_a_truncated_game_without_a_site_is_reported_as_such():
+    with pytest.raises(TruncatedDumpError, match="unknown site"):
+        split('[Event "x"]\n')
+
+
+def test_the_error_for_text_before_the_first_header_shows_the_first_60_bytes():
+    junk = "x" * 100
+
+    with pytest.raises(PgnFormatError) as error:
+        split(junk + "\n" + make_game())
+
+    assert str(error.value) == f"text before the first header: {junk[:60].encode()!r}"

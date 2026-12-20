@@ -102,10 +102,6 @@ class FetchResult:
         return bool(self.manifest["status"] == "complete")
 
 
-def _atomic_replace(temporary: Path, final: Path) -> None:
-    os.replace(temporary, final)
-
-
 def fetch_games(
     config: FetchConfig,
     output_dir: Path,
@@ -216,8 +212,8 @@ def fetch_games(
         # The manifest is the mark of a finished run: remove the old one before the new PGN
         # appears, and put the new one last.
         manifest_path.unlink(missing_ok=True)
-        _atomic_replace(pgn_part, pgn_path)
-        _atomic_replace(manifest_part, manifest_path)
+        os.replace(pgn_part, pgn_path)
+        os.replace(manifest_part, manifest_path)
     finally:
         pgn_part.unlink(missing_ok=True)
         manifest_part.unlink(missing_ok=True)
@@ -250,6 +246,6 @@ def iter_games(path: Path) -> Iterator[chess.pgn.Game]:
         while (game := chess.pgn.read_game(text)) is not None:
             if game.errors:
                 problems = "; ".join(str(error) for error in game.errors)
-                site = game.headers.get("Site", "unknown site")
+                site = game.headers["Site"]  # python-chess fills in "?" when the tag is missing
                 raise PgnError(f"game {site} has PGN errors: {problems}")
             yield game

@@ -352,3 +352,9 @@ def test_the_example_config_documents_data_dir():
 
     assert "data_dir" in text
     assert "CHESS_LAB_DATA_DIR" in text
+
+
+def test_the_default_paths_are_spelled_exactly():
+    # Compared as text: on Windows and macOS paths are equal whatever their case.
+    assert str(tools.default_config_path()) == str(ROOT / "configs" / "local.yaml")
+    assert str(tools.resolve_data_dir(config_path=ROOT / "no-such-file.yaml")) == str(ROOT / "data")

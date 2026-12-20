@@ -26,6 +26,7 @@ def test_stored_games_come_back_as_chess_games(tmp_path):
     assert all(isinstance(g, chess.pgn.Game) for g in games)
     assert [g.headers["Site"].rsplit("/", 1)[1] for g in games] == ["aaaaaaaa", "bbbbbbbb"]
     assert [g.headers["Result"] for g in games] == ["1-0", "0-1"]
+    assert games[0].headers["White"] == "Zoë"  # UTF-8, whatever the platform default is
     assert [len(list(g.mainline_moves())) for g in games] == [6, 6]
 
 

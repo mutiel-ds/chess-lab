@@ -1,6 +1,8 @@
 """Byte sources: local files and HTTP with resumption. No test touches the real network."""
 
+import inspect
 import socket
+import urllib.request
 
 import pytest
 
@@ -13,6 +15,35 @@ from chess_engine.data.source import (
 )
 
 PAYLOAD = bytes(range(256)) * 4  # 1024 bytes
+
+
+class FakeResponse:
+    """Just enough of an HTTP response for HttpStream; ``fail`` is raised by ``read``."""
+
+    def __init__(self, body=b"", fail=None, status=200, headers=None):
+        self.body, self.fail, self.status = body, fail, status
+        self.headers = {"Content-Length": str(len(PAYLOAD)), **(headers or {})}
+        self.closed = False
+
+    def read(self, size):
+        if self.fail is not None:
+            raise self.fail
+        chunk, self.body = self.body[:size], self.body[size:]
+        return chunk
+
+    def close(self):
+        self.closed = True
+
+
+def fake_urlopen(monkeypatch, responses):
+    timeouts = []
+
+    def urlopen(request, timeout=None):
+        timeouts.append(timeout)
+        return responses.pop(0)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return timeouts
 
 
 def read_all(stream, size=64):
@@ -191,6 +222,7 @@ def test_retries_are_limited_and_the_error_says_where_it_stopped(serve):
     assert "3 retries" in message
     assert "200" in message
     assert str(len(PAYLOAD)) in message
+    assert "closed before the whole file arrived" in message
     assert url in message
     assert len(plan.requests) == 1 + 3
 
@@ -224,10 +256,12 @@ def test_connection_refused_is_reported_after_the_retries():
         port = probe.getsockname()[1]
     waits = []
 
-    with pytest.raises(SourceError, match="2 retries"):
+    with pytest.raises(SourceError, match="2 retries") as error:
         HttpStream(f"http://127.0.0.1:{port}/x.zst", max_retries=2, sleep=waits.append)
 
     assert len(waits) == 2
+    assert "unknown" in str(error.value)  # no response ever told the size
+    assert "None" not in str(error.value)  # the reason of the failure is in the message
 
 
 def test_a_5xx_is_retried(serve):
@@ -261,7 +295,7 @@ def test_other_4xx_are_not_retried(serve, status):
 def test_a_5xx_that_never_ends_exhausts_the_retries(serve):
     url, plan = serve(PAYLOAD, statuses=dict.fromkeys(range(10), 503))
 
-    with pytest.raises(SourceError, match="2 retries"):
+    with pytest.raises(SourceError, match="2 retries.*HTTP 503"):
         http(url, max_retries=2)
 
     assert len(plan.requests) == 3
@@ -307,3 +341,107 @@ def test_an_etag_that_disappears_on_resume_is_an_error(serve):
 
     with pytest.raises(SourceChangedError), http(url) as stream:
         read_all(stream)
+
+
+def test_a_resume_is_fine_when_the_last_modified_date_did_not_change(serve):
+    url, _ = serve(
+        PAYLOAD, etag=None, last_modified="Wed, 01 Oct 2026 00:00:00 GMT", cuts=[100, None]
+    )
+
+    with http(url) as stream:
+        assert read_all(stream) == PAYLOAD
+
+
+def test_a_resume_that_answers_another_range_is_an_error(serve):
+    url, _ = serve(PAYLOAD, cuts=[100, None], content_ranges={1: "bytes 5-1023/1024"})
+
+    with (
+        pytest.raises(SourceError, match="Content-Range 'bytes 5-1023/1024'"),
+        http(url) as stream,
+    ):
+        read_all(stream)
+
+
+def test_a_resume_without_content_range_is_an_error(serve):
+    url, _ = serve(PAYLOAD, cuts=[100, None], content_ranges={1: None})
+
+    with pytest.raises(SourceError, match="Content-Range ''"), http(url) as stream:
+        read_all(stream)
+
+
+# --- reading without a size, defaults and the arguments of the connection --------------------
+
+
+def test_read_without_a_size_returns_the_rest_even_across_cuts(serve):
+    url, _ = serve(PAYLOAD, cuts=[100, 50, None])
+
+    with http(url) as stream:
+        assert stream.read() == PAYLOAD
+        assert stream.read() == b""
+
+
+def test_a_negative_size_also_means_everything(serve):
+    url, _ = serve(PAYLOAD, cuts=[100, None])
+
+    with http(url) as stream:
+        assert stream.read(-1) == PAYLOAD
+
+
+def test_reading_zero_bytes_gives_nothing_and_does_not_consume(serve):
+    url, plan = serve(PAYLOAD)
+
+    with http(url) as stream:
+        assert stream.read(0) == b""
+        assert stream.bytes_read == 0
+        assert read_all(stream) == PAYLOAD
+
+    assert len(plan.requests) == 1
+
+
+def test_the_defaults_of_the_connection():
+    parameters = inspect.signature(HttpStream).parameters
+
+    assert parameters["max_retries"].default == 5
+    assert parameters["backoff"].default == 1.0
+    assert parameters["max_wait"].default == 30.0
+    assert parameters["timeout"].default == 30.0
+
+
+def test_the_timeout_is_passed_to_every_connection(monkeypatch):
+    timeouts = fake_urlopen(monkeypatch, [FakeResponse(PAYLOAD), FakeResponse(PAYLOAD)])
+
+    with HttpStream("http://x/y.zst") as stream:
+        stream.read(10)
+    with HttpStream("http://x/y.zst", timeout=7.5) as stream:
+        stream.read(10)
+
+    assert timeouts == [30.0, 7.5]
+
+
+def test_an_error_while_reading_the_body_is_retried_and_named(monkeypatch):
+    first = FakeResponse(fail=ConnectionResetError("boom"))
+    second = FakeResponse(PAYLOAD)
+    fake_urlopen(monkeypatch, [first, second])
+
+    with http("http://x/y.zst") as stream:
+        assert read_all(stream) == PAYLOAD
+
+    assert first.closed
+
+
+def test_an_error_while_reading_the_body_that_keeps_happening_is_reported(monkeypatch):
+    responses = [FakeResponse(fail=ConnectionResetError("boom")) for _ in range(4)]
+    fake_urlopen(monkeypatch, responses)
+
+    with (
+        pytest.raises(SourceError, match="3 retries.*boom"),
+        http("http://x/y.zst", max_retries=3) as stream,
+    ):
+        read_all(stream)
+
+    assert all(response.closed for response in responses)
+
+
+def test_https_urls_are_read_over_http_not_as_files():
+    with pytest.raises(SourceError, match="0 retries"):
+        open_source("https://127.0.0.1:9/x.zst", max_retries=0, timeout=2.0)
