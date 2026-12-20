@@ -3,7 +3,7 @@ import pytest
 import torch
 
 from chess_engine.models.base import Backbone, grid_to_tokens
-from chess_engine.models.resnet import ResNetBackbone
+from chess_engine.models.resnet import ResidualBlock, ResNetBackbone
 
 
 def make_backbone(**options):
@@ -74,11 +74,34 @@ def test_token_i_describes_square_i_not_its_transpose(make_input, square):
 
 
 def test_a_board_that_is_not_8x8_is_rejected():
-    with pytest.raises(ValueError, match="8x8"):
+    with pytest.raises(ValueError, match=r"Expected an 8x8 board, got \(4, 4\)"):
         make_backbone()(torch.zeros(1, 20, 4, 4))
 
 
 @pytest.mark.parametrize("options", [{"blocks": 0}, {"filters": 0}, {"in_planes": 0}])
 def test_invalid_sizes_are_rejected(options):
-    with pytest.raises(ValueError, match=next(iter(options))):
+    name = next(iter(options))
+    with pytest.raises(ValueError, match=f"^{name} must be at least 1, got 0$"):
         make_backbone(**options)
+
+
+def test_residual_block_adds_its_input_to_the_branch(make_input):
+    block = ResidualBlock(4).eval()
+    x = torch.randn(2, 4, 8, 8, generator=torch.Generator().manual_seed(2))
+    with torch.no_grad():
+        branch = block.norm2(block.conv2(torch.relu(block.norm1(block.conv1(x)))))
+        assert not torch.allclose(branch, torch.zeros_like(branch))
+        torch.testing.assert_close(block(x), torch.relu(x + branch))
+
+
+def test_no_convolution_has_a_bias_because_batch_norm_follows_each_one():
+    backbone = make_backbone(blocks=2)
+    convolutions = [m for m in backbone.modules() if isinstance(m, torch.nn.Conv2d)]
+    assert len(convolutions) == 5
+    assert all(conv.bias is None for conv in convolutions)
+
+
+def test_the_stem_is_convolution_then_batch_norm_then_relu(make_input):
+    backbone = make_backbone()
+    kinds = [type(module) for module in backbone.stem]
+    assert kinds == [torch.nn.Conv2d, torch.nn.BatchNorm2d, torch.nn.ReLU]

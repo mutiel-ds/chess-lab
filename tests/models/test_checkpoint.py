@@ -1,3 +1,4 @@
+import os
 import pathlib
 
 import pytest
@@ -88,7 +89,7 @@ def test_an_unknown_format_version_is_rejected_with_a_clear_error(tiny_network, 
     raw = torch.load(tmp_path / "net.pt", weights_only=True)
     raw["format_version"] = 99
     torch.save(raw, tmp_path / "future.pt")
-    with pytest.raises(ValueError, match=r"format version 99.*supports: 1"):
+    with pytest.raises(ValueError, match=r"format version 99; this code supports: 1$"):
         load_checkpoint(tmp_path / "future.pt")
 
 
@@ -135,7 +136,9 @@ def test_a_network_without_config_cannot_be_saved(tmp_path):
     from chess_engine.models.resnet import ResNetBackbone
 
     network = Network(ResNetBackbone(20, blocks=1, filters=8), FromToPolicyHead(8), WDLValueHead(8))
-    with pytest.raises(ValueError, match="build_network"):
+    with pytest.raises(
+        ValueError, match="^The network has no config to save; create it with build_network$"
+    ):
         save_checkpoint(tmp_path / "net.pt", network)
 
 
@@ -153,3 +156,36 @@ def test_a_checkpoint_saved_from_the_accelerator_loads_on_the_cpu(
     after = outputs(loaded, make_input(2))
     torch.testing.assert_close(after.policy, cpu_reference.policy, atol=1e-3, rtol=1e-3)
     torch.testing.assert_close(after.value, cpu_reference.value, atol=1e-3, rtol=1e-3)
+
+
+def test_the_temporary_file_is_next_to_the_target_and_named_after_it(
+    tiny_network, tmp_path, monkeypatch
+):
+    seen = []
+    real_replace = os.replace
+
+    def spy(source, destination):
+        seen.append((pathlib.Path(source), pathlib.Path(destination)))
+        real_replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", spy)
+    save_checkpoint(tmp_path / "net.pt", tiny_network)
+    [(source, destination)] = seen
+    assert destination == tmp_path / "net.pt"
+    assert source.parent == tmp_path
+    assert source.name.startswith("net.pt")
+    assert source.name.endswith(".tmp")
+
+
+def test_loading_asks_torch_for_cpu_tensors_and_weights_only(tiny_network, tmp_path, monkeypatch):
+    save_checkpoint(tmp_path / "net.pt", tiny_network)
+    calls = []
+    real_load = torch.load
+
+    def spy(*args, **kwargs):
+        calls.append(kwargs)
+        return real_load(*args, **kwargs)
+
+    monkeypatch.setattr(torch, "load", spy)
+    load_checkpoint(tmp_path / "net.pt")
+    assert calls == [{"map_location": "cpu", "weights_only": True}]

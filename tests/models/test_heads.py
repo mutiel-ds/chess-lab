@@ -159,8 +159,21 @@ def test_value_head_reads_every_square_and_knows_which_is_which():
     ],
 )
 def test_invalid_head_sizes_are_rejected(cls, options):
-    with pytest.raises(ValueError, match=next(iter(options))):
+    name = next(iter(options))
+    with pytest.raises(ValueError, match=f"^{name} must be at least 1, got 0$"):
         cls(D, **options)
+
+
+@pytest.mark.parametrize(
+    ("cls", "options"),
+    [
+        (FromToPolicyHead, {"dim": 1}),
+        (WDLValueHead, {"token_dim": 1}),
+        (WDLValueHead, {"hidden": 1}),
+    ],
+)
+def test_the_smallest_valid_head_sizes_are_accepted(cls, options):
+    assert cls(D, **options).d == D
 
 
 @pytest.mark.parametrize("cls", [FromToPolicyHead, LinearFromToPolicyHead, WDLValueHead])

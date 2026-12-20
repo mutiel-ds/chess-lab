@@ -141,3 +141,35 @@ def test_load_model_config_rejects_a_file_that_is_not_a_mapping(tmp_path):
     path.write_text("- 1\n- 2\n", encoding="utf-8")
     with pytest.raises(ValueError, match="mapping"):
         load_model_config(path)
+
+
+def test_the_unknown_encoder_message_lists_the_valid_ones(tiny_config):
+    tiny_config["encoder"] = "nope"
+    with pytest.raises(ValueError, match="^Unknown encoder 'nope'; known: planes20$"):
+        build_network(tiny_config)
+
+
+def test_a_nameless_entry_lists_the_valid_names(tiny_config):
+    tiny_config["policy_head"] = {"dim": 4}
+    with pytest.raises(ValueError, match="needs a 'name'; known: from_to, linear_from_to"):
+        build_network(tiny_config)
+
+
+def test_a_required_option_that_is_missing_is_reported(tiny_config, monkeypatch):
+    monkeypatch.setitem(BACKBONES, "needy", lambda in_planes, depth: None)
+    tiny_config["backbone"] = "needy"
+    with pytest.raises(ValueError, match="^backbone 'needy' needs the option 'depth'$"):
+        build_network(tiny_config)
+
+
+def test_a_yaml_that_is_not_a_mapping_says_what_it_is(tmp_path):
+    path = tmp_path / "model.yaml"
+    path.write_text("- 1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="got list"):
+        load_model_config(path)
+
+
+def test_model_yaml_is_read_as_utf8_whatever_the_system_encoding(tmp_path):
+    path = tmp_path / "model.yaml"
+    path.write_bytes("note: señal\n".encode())
+    assert load_model_config(path) == {"note": "señal"}

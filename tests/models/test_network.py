@@ -93,3 +93,12 @@ def test_heads_must_match_the_backbone_d():
 
 def test_a_network_built_by_hand_has_no_config():
     assert Network(ConvBackbone(6), FromToPolicyHead(6), WDLValueHead(6)).config is None
+
+
+def test_the_size_mismatch_message_names_the_head_and_both_sizes():
+    with pytest.raises(
+        ValueError, match="^The policy head expects d=5 but the backbone gives d=6$"
+    ):
+        Network(ConvBackbone(6), FromToPolicyHead(5), WDLValueHead(6))
+    with pytest.raises(ValueError, match="^The value head expects d=5 but the backbone gives d=6$"):
+        Network(ConvBackbone(6), FromToPolicyHead(6), WDLValueHead(5))
