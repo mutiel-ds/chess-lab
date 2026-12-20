@@ -4,7 +4,7 @@ Motor de ajedrez con red neuronal (policy + value) y MCTS, escrito para aprender
 Los objetivos, la arquitectura y los hitos están en [`SPEC.md`](SPEC.md); las decisiones, en
 [`docs/decisions/`](docs/decisions/).
 
-Estado: hito 1 (base) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
+Estado: hito 1 (base) terminado; hito 2 (supervisado) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
 una arena, un adaptador UCI, un envoltorio de `fastchess` para medir contra Stockfish y el encoder que
 usará la red (todavía no hay red).
 
@@ -14,7 +14,16 @@ Requiere [uv](https://docs.astral.sh/uv/) y Python 3.13 o superior. Funciona en 
 Linux.
 
 ```
-uv sync
+uv sync --extra cuda    # Windows o Linux con GPU NVIDIA (descarga unos 2 GB)
+uv sync --extra cpu     # macOS (incluye MPS) o equipos sin GPU NVIDIA
+```
+
+Hay que indicar siempre uno de los dos: `uv sync` a secas desinstala PyTorch (ver
+[`docs/decisions/0010`](docs/decisions/0010-pytorch-y-dispositivos.md)). Para comprobar que PyTorch
+calcula bien en la GPU de este equipo:
+
+```
+uv run python scripts/check_device.py
 ```
 
 ## Lint y tests

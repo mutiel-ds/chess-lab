@@ -77,13 +77,13 @@ search: {name: mcts, simulations: 400, c_puct: 1.5}
 Problema: las posiciones se repiten muchísimo (aperturas, finales simples). Quitarlas de validación sin más sesga la métrica hacia posiciones raras; dejarlas hace que validación mida memoria, no generalización. Además, la repetición también distorsiona el entrenamiento.
 
 - **Tres particiones: train / val / test**, separadas **por partida y por mes** (nunca por posición). Val sirve para elegir hiperparámetros y parar el entrenamiento; **test se toca solo al cerrar cada hito**.
-- **Identidad de posición**: hash de la posición (piezas, turno, enroques, captura al paso) sin contadores de jugada.
+- **Identidad de posición**: hash de la posición orientada desde quien mueve (piezas propias y rivales, enroques, captura al paso legal), sin contadores de jugada. Una posición y su espejo con los colores cambiados son la misma, igual que para la red (ver `docs/decisions/0011`).
 - **Dos vistas de validación y de test, siempre reportadas juntas:**
   - *Natural*: todas las posiciones, aperturas incluidas. Refleja la distribución real de juego.
-  - *Novel*: solo posiciones que no aparecen en train. Mide generalización.
+  - *Novel*: solo posiciones que no aparecen en train (en comparaciones, un mismo train de referencia). Mide generalización.
   La brecha entre ambas indica cuánto hay de memoria.
 - **Duplicados en train** (a decidir por experimento, configurable): (a) sin tratar; (b) agregar por posición, con policy = distribución de jugadas jugadas y value = media; (c) limitar el número de copias por posición o ponderar por la raíz de las repeticiones.
-- **Puzzles de Lichess** como test complementario. Provienen de partidas de la base pública, así que puede haber solape leve; se declara.
+- **Puzzles de Lichess** como test complementario. Provienen de partidas de la base pública, así que se excluyen los que vienen de partidas de train.
 - **Sesgo de selección**: solo una parte de las partidas tiene `[%eval]` y no es una muestra aleatoria. Se documenta como limitación.
 - Durante el self-play la validación supervisada deja de ser la métrica principal; manda la arena (sección 6).
 
