@@ -43,11 +43,14 @@ def test_an_available_accelerator_can_be_requested(available, name):
 @pytest.mark.parametrize(("name", "other"), [("cuda", "mps"), ("mps", "cuda")])
 def test_a_missing_accelerator_is_an_error_and_not_a_silent_fallback(available, name, other):
     available(other)
-    with pytest.raises(RuntimeError, match=f"'{name}' is not available"):
+    with pytest.raises(RuntimeError, match=f"'{name}' is not available") as error:
         resolve_device(name)
+    assert str(error.value).endswith(
+        "; check the installed extra (docs/decisions/0010) or use 'auto'"
+    )
 
 
 @pytest.mark.parametrize("name", ["gpu", "", "CUDA"])
 def test_an_unknown_name_is_an_error_that_lists_the_valid_ones(name):
-    with pytest.raises(ValueError, match=f"'{name}'.*auto.*cpu.*cuda.*mps"):
+    with pytest.raises(ValueError, match=f"'{name}'; known: auto, cpu, cuda, mps$"):
         resolve_device(name)
