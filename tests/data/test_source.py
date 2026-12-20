@@ -1,6 +1,5 @@
 """Byte sources: local files and HTTP with resumption. No test touches the real network."""
 
-import inspect
 import socket
 import urllib.request
 
@@ -222,7 +221,7 @@ def test_retries_are_limited_and_the_error_says_where_it_stopped(serve):
     assert "3 retries" in message
     assert "200" in message
     assert str(len(PAYLOAD)) in message
-    assert "closed before the whole file arrived" in message
+    assert message.endswith(": the connection closed before the whole file arrived")
     assert url in message
     assert len(plan.requests) == 1 + 3
 
@@ -260,7 +259,7 @@ def test_connection_refused_is_reported_after_the_retries():
         HttpStream(f"http://127.0.0.1:{port}/x.zst", max_retries=2, sleep=waits.append)
 
     assert len(waits) == 2
-    assert "unknown" in str(error.value)  # no response ever told the size
+    assert "of unknown:" in str(error.value)  # no response ever told the size
     assert "None" not in str(error.value)  # the reason of the failure is in the message
 
 
@@ -373,11 +372,14 @@ def test_a_resume_without_content_range_is_an_error(serve):
 
 
 def test_read_without_a_size_returns_the_rest_even_across_cuts(serve):
-    url, _ = serve(PAYLOAD, cuts=[100, 50, None])
+    url, plan = serve(PAYLOAD, cuts=[100, 50, None])
 
     with http(url) as stream:
         assert stream.read() == PAYLOAD
         assert stream.read() == b""
+
+    # The bytes that did arrive are kept: each reconnection continues where the last one ended.
+    assert [r["headers"].get("Range") for r in plan.requests] == [None, "bytes=100-", "bytes=150-"]
 
 
 def test_a_negative_size_also_means_everything(serve):
@@ -398,13 +400,31 @@ def test_reading_zero_bytes_gives_nothing_and_does_not_consume(serve):
     assert len(plan.requests) == 1
 
 
-def test_the_defaults_of_the_connection():
-    parameters = inspect.signature(HttpStream).parameters
+def test_by_default_there_are_five_retries_waiting_one_second_then_doubling(serve):
+    url, plan = serve(PAYLOAD, cuts=[0] * 20)
+    waits = []
 
-    assert parameters["max_retries"].default == 5
-    assert parameters["backoff"].default == 1.0
-    assert parameters["max_wait"].default == 30.0
-    assert parameters["timeout"].default == 30.0
+    with (
+        pytest.raises(SourceError, match="5 retries"),
+        HttpStream(url, sleep=waits.append) as stream,
+    ):
+        read_all(stream)
+
+    assert waits == [1.0, 2.0, 4.0, 8.0, 16.0]
+    assert len(plan.requests) == 6
+
+
+def test_by_default_the_wait_is_capped_at_thirty_seconds(serve):
+    url, _ = serve(PAYLOAD, cuts=[0] * 20)
+    waits = []
+
+    with (
+        pytest.raises(SourceError, match="7 retries"),
+        HttpStream(url, max_retries=7, sleep=waits.append) as stream,
+    ):
+        read_all(stream)
+
+    assert waits == [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0]
 
 
 def test_the_timeout_is_passed_to_every_connection(monkeypatch):

@@ -10,8 +10,11 @@
 - **Decisión**: `fetch_games` descomprime el `.pgn.zst` según llega (`zstandard` con
   `read_across_frames=True`) y para en cuanto tiene el cupo. El origen es un fichero local o una URL
   `http(s)`.
-- **Varios frames**: sin `read_across_frames=True`, `zstandard` se para en silencio al acabar el primer
-  frame. Hay un test con un fichero de tres frames.
+- **Varios frames**: se pasa `read_across_frames=True`, como pide la documentación de `zstandard` para
+  volcados con frames concatenados. Hay tests con ficheros de tres frames. Con `zstandard` 0.26.0 **no he
+  conseguido reproducir** la parada en el primer frame ni siquiera con `read_across_frames=False` (cada
+  `read` devuelve un frame y el siguiente continúa), así que ese parámetro es hoy un seguro explícito
+  que ningún test puede distinguir; no se quita por si otra versión o plataforma se comporta distinto.
 - **Cortes de red**: `HttpStream` se reconecta con `Range: bytes=<siguiente>-` y compara el `ETag` con
   el de la primera respuesta (o `Last-Modified`, si no hay `ETag`). Si cambia, error
   (`SourceChangedError`): empalmar dos versiones de un fichero daría un `.zst` corrupto o, peor, partidas

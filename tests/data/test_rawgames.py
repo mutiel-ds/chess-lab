@@ -183,7 +183,7 @@ def test_invalid_utf8_in_a_header_is_replaced_not_fatal():
 
 
 def test_a_truncated_game_without_a_site_is_reported_as_such():
-    with pytest.raises(TruncatedDumpError, match="unknown site"):
+    with pytest.raises(TruncatedDumpError, match=r"\(unknown site\)"):
         split('[Event "x"]\n')
 
 

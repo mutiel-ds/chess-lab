@@ -1,7 +1,6 @@
 """The whole pipeline: stream, filter, stop at the quota, write the PGN and the manifest."""
 
 import hashlib
-import inspect
 import json
 import os
 import random
@@ -609,8 +608,15 @@ def test_a_run_that_dies_before_the_manifest_does_not_look_complete(tmp_path, mo
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["sample.pgn.zst"]
 
 
-def test_the_progress_interval_defaults_to_one_hundred_thousand_games():
-    assert inspect.signature(fetch_games).parameters["progress_every"].default == 100_000
+def test_progress_is_reported_every_hundred_thousand_games_by_default(tmp_path):
+    game = '[Event "x"]\n[Site "https://lichess.org/x0000000"]\n\n1-0\n\n'
+    dump = tmp_path / "many.pgn.zst"
+    dump.write_bytes(zstandard.ZstdCompressor().compress((game * 100_000).encode("utf-8")))
+    seen: list[Progress] = []
+
+    fetch_games(config(1, source=str(dump)), tmp_path / "out", progress=seen.append)
+
+    assert [(p.examined, p.finished) for p in seen] == [(100_000, False), (100_000, True)]
 
 
 @pytest.mark.parametrize("name", ["X", "a.b", "lichess_2026-09_train", ".hidden"])
