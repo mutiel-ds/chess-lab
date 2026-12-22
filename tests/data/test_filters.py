@@ -268,7 +268,22 @@ def test_game_id_is_the_last_part_of_the_site():
     assert game_id(raw_game("AbCd1234").headers) == "AbCd1234"
 
 
-@pytest.mark.parametrize("site", ["?", "", "https://example.com/abcdefgh", "https://lichess.org/"])
+def test_game_id_of_the_site_format_used_since_october_2026():
+    """Lichess dumps moved from ``lichess.org/<id>`` to ``lichess.org/game/<id>``."""
+    assert game_id({"Site": "https://lichess.org/game/Q8ku5wgM"}) == "Q8ku5wgM"
+
+
+@pytest.mark.parametrize(
+    "site",
+    [
+        "?",
+        "",
+        "https://example.com/abcdefgh",
+        "https://lichess.org/",
+        "https://lichess.org/game/",
+        "https://lichess.org/study/abcdefgh",
+    ],
+)
 def test_game_id_of_a_foreign_site_is_none(site):
     assert game_id({"Site": site}) is None
 
