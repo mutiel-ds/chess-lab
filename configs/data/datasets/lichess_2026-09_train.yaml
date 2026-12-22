@@ -3,5 +3,5 @@
 name: lichess_2026-09_train
 source: lichess_2026-09_train  # <data dir>/raw/<source>.pgn.zst, written by scripts/fetch_games.py
 partition: train
-workers: 1  # see docs/decisions/0015 for the measured speed-up; --workers overrides
+workers: 8  # processes that encode games (0015 §7); --workers overrides
 chunk_positions: 262144

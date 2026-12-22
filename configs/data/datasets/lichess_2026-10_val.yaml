@@ -5,5 +5,5 @@ source: lichess_2026-10_val  # <data dir>/raw/<source>.pgn.zst, written by scrip
 partition: val
 reference: lichess_2026-09_train  # train used for the novel view (0011 §5)
 disjoint_from: [lichess_2026-09_train]
-workers: 1  # see docs/decisions/0015 for the measured speed-up; --workers overrides
+workers: 8  # processes that encode games (0015 §7); --workers overrides
 chunk_positions: 262144
