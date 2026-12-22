@@ -3,10 +3,10 @@
 import chess
 import numpy as np
 import pytest
-from chess_engine.players.evaluation import Evaluation
-from chess_engine.players.search import NoSearch
 
 from chess_engine.encoding.moves import move_to_index
+from chess_engine.players.evaluation import Evaluation
+from chess_engine.players.search import NoSearch
 
 START = chess.Board()
 E4, D4, NF3, C4 = (chess.Move.from_uci(uci) for uci in ("e2e4", "d2d4", "g1f3", "c2c4"))
@@ -139,6 +139,7 @@ def test_invalid_temperatures_are_rejected(bad):
 
 def test_select_move_evaluates_once_and_chooses(forced):
     import torch
+
     from chess_engine.players.network_evaluator import NetworkEvaluator
 
     board = chess.Board()
@@ -152,6 +153,7 @@ def test_select_move_evaluates_once_and_chooses(forced):
 
 def test_select_move_does_not_modify_the_board(forced):
     import torch
+
     from chess_engine.players.network_evaluator import NetworkEvaluator
 
     board = chess.Board()
@@ -161,3 +163,20 @@ def test_select_move_does_not_modify_the_board(forced):
     NoSearch().select_move(board, NetworkEvaluator(forced, torch.device("cpu")))
 
     assert (board.fen(), list(board.move_stack)) == before
+
+
+def test_default_seed_is_zero_and_is_kept():
+    ev = evaluation([E4, D4, NF3, C4], [0.25] * 4)
+
+    default = NoSearch(1.0)
+
+    assert default.seed == 0
+    assert NoSearch(seed=4).seed == 4
+    assert sample_many(default, START, ev, 30) == sample_many(NoSearch(1.0, seed=0), START, ev, 30)
+
+
+@pytest.mark.filterwarnings("error")
+def test_a_zero_prior_does_not_warn():
+    ev = evaluation([E4, D4], [1.0, 0.0])
+
+    assert NoSearch(1.0).choose(START, ev) == E4

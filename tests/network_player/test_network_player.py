@@ -5,14 +5,14 @@ import io
 import chess
 import pytest
 import torch
-from chess_engine.players.network_evaluator import NetworkEvaluator
-from chess_engine.players.network_player import NetworkPlayer, load_network_player
-from chess_engine.players.search import NoSearch
 from netsupport import random_positions
 
 from chess_engine.encoding.moves import move_to_index
 from chess_engine.eval.game import play_game
+from chess_engine.players.network_evaluator import NetworkEvaluator
+from chess_engine.players.network_player import NetworkPlayer, load_network_player
 from chess_engine.players.random_player import RandomPlayer
+from chess_engine.players.search import NoSearch
 from chess_engine.uci.adapter import UciAdapter
 
 CPU = torch.device("cpu")
@@ -250,3 +250,22 @@ def test_a_game_by_uci(tiny_checkpoint):
         board.push(move)
 
     assert len(board.move_stack) == 6
+
+
+def test_defaults_are_auto_device_zero_temperature_and_seed_zero(tiny_checkpoint, monkeypatch):
+    from chess_engine.players import network_player
+
+    requested = []
+
+    def fake_resolve(name):
+        requested.append(name)
+        return CPU
+
+    monkeypatch.setattr(network_player, "resolve_device", fake_resolve)
+
+    player = load_network_player(tiny_checkpoint)
+
+    assert requested == ["auto"]
+    assert player.search.temperature == 0.0
+    assert player.search.seed == 0
+    assert load_network_player(tiny_checkpoint, temperature=1.0).name == "network(tiny,T=1,seed=0)"
