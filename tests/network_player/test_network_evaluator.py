@@ -6,11 +6,11 @@ import chess
 import numpy as np
 import pytest
 import torch
-from chess_engine.players.evaluation import Evaluation
-from chess_engine.players.network_evaluator import NetworkEvaluator
 from netsupport import random_positions
 
 from chess_engine.encoding.moves import move_to_index
+from chess_engine.players.evaluation import Evaluation
+from chess_engine.players.network_evaluator import NetworkEvaluator
 
 CPU = torch.device("cpu")
 
