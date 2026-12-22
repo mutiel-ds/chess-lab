@@ -5,11 +5,12 @@ from collections import Counter
 
 import numpy as np
 import pytest
+from dataset_helpers import Spec, random_specs, replay, write_specs
+
 from chess_engine.data.build import build_dataset
 from chess_engine.data.dataset import TestPartitionLockedError, open_dataset
 from chess_engine.data.identity import position_hash
 from chess_engine.data.partitions import SplitOverlapError, check_disjoint, set_reference
-from dataset_helpers import Spec, random_specs, replay, write_specs
 
 
 def build(tmp_path, name, partition, specs, **options):
@@ -22,12 +23,14 @@ def hashes(specs):
 
 
 TRAIN = [
-    Spec("trainaaa", ["e4", "e5", "Nf3", "Nc6"], "1-0", [None] * 4),
+    Spec("trainaaa", ["e4", "e5", "d4", "exd4"], "1-0", [None] * 4),
     Spec("trainbbb", ["d4", "d5", "c4", "e6"], "0-1", [None] * 4),
 ]
-# Its ply 3 is the color-swapped mirror of train position 1 (after 1.e4): the same position
-# for the network, so it is not novel. Everything after is new.
-VAL = [Spec("valaaaaa", ["Nf3", "e5", "Ng1", "Nc6", "e3"], "1/2-1/2", [None] * 5)]
+# Positions 3 and 4 of this game are the color-swapped mirrors of train positions: after
+# 1.e3 e5 2.e4 d5 (White to move) is the mirror of train's 1.e4 e5 2.d4 (Black to move), and
+# 1.e3 e5 2.e4 (Black to move) the mirror of train's 1.e4 e5 (White to move). They are the
+# same position for the network, so they are not novel; positions 1 and 2 are new.
+VAL = [Spec("valaaaaa", ["e3", "e5", "e4", "d5", "Nf3"], "1/2-1/2", [None] * 5)]
 
 
 def test_disjoint_partitions_pass(tmp_path):
@@ -86,8 +89,8 @@ def test_val_positions_are_novel_when_their_identity_is_not_in_the_reference_tra
     assert list(batch["train_count"]) == expected
     assert list(batch["novel"]) == [count == 0 for count in expected]
     assert expected[0] == 2  # the start position, once per train game
-    assert expected[3] == 1  # the mirror of "after 1.e4": the same identity
-    assert batch["novel"].tolist() == [False, True, True, False, True]
+    assert expected[3] == expected[4] == 1  # mirrors of train positions: the same identity
+    assert batch["novel"].tolist() == [False, True, True, False, False]
 
 
 def test_the_manifest_records_which_train_was_the_reference(tmp_path):

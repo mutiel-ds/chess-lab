@@ -43,6 +43,15 @@ def test_the_hash_follows_its_documented_definition():
     assert checked > 100
 
 
+def test_known_values_are_pinned_so_that_the_identity_never_changes_silently():
+    after_e4 = chess.Board()
+    after_e4.push_san("e4")
+
+    # Computed once; the CI checks the same numbers on Linux, macOS and Windows.
+    assert position_hash(chess.Board()) == 6539585592968204414
+    assert position_hash(after_e4) == 9344220575899591307
+
+
 def test_the_hash_is_a_python_int_in_64_bits():
     value = position_hash(chess.Board())
     assert isinstance(value, int)
