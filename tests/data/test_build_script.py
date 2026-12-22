@@ -156,12 +156,19 @@ def test_the_config_rejects_unknown_and_missing_keys_and_bad_values():
     good = {"name": "x", "source": "y", "partition": "train"}
 
     assert DatasetConfig.from_mapping(good).workers == 1
+    default = DatasetConfig.from_mapping(good)
+    assert (default.every, default.max_games) == (1, None)
+    taking = DatasetConfig.from_mapping({**good, "every": 8, "max_games": 5000})
+    assert (taking.every, taking.max_games) == (8, 5000)
     for bad in (
         {**good, "wrong": 1},
         {"name": "x", "source": "y"},
         {**good, "partition": "other"},
         {**good, "name": "../x"},
         {**good, "workers": 0},
+        {**good, "every": 0},
+        {**good, "max_games": 0},
+        {**good, "every": "8"},
         {**good, "chunk_positions": 0},
         {**good, "reference": 3},
         {**good, "disjoint_from": "a"},
@@ -181,10 +188,25 @@ def test_the_shipped_configs_follow_the_decided_partitions():
     }
     train, val, test = configs.values()
     assert (train.partition, val.partition, test.partition) == ("train", "val", "test")
-    for cfg in configs.values():
-        assert cfg.name == cfg.source  # processed/<name> from raw/<name>.pgn.zst
+    assert train.source == train.name  # processed/<name> from raw/<source>.pgn.zst
+    assert (val.source, test.source) == ("lichess_2026-10_pool", "lichess_2026-11_pool")
+    # Proposal, pending the user's approval (docs/decisions/0015): 1 of every 8, at most 5,000.
+    for cfg in (val, test):
+        assert (cfg.every, cfg.max_games) == (8, 5000)
+    assert (train.every, train.max_games) == (1, None)
     assert train.reference is None
     assert val.reference == test.reference == train.name
     assert set(val.disjoint_from) == {train.name}
     assert set(test.disjoint_from) == {train.name, val.name}
     assert json.dumps(sorted(c.workers for c in configs.values()))  # all valid
+
+
+def test_the_script_takes_one_game_in_every_k(tmp_path, raw_dir):
+    raw(tmp_path, "pool", random_specs(200, 9))
+
+    code = run(tmp_path, config(tmp_path, "mini_val", source="pool", partition="val", every=4))
+
+    assert code == 0
+    manifest = open_dataset(processed(tmp_path, "mini_val")).manifest
+    assert manifest["selection"] == {"every": 4, "max_games": None}
+    assert manifest["games"] == 3

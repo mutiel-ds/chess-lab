@@ -308,3 +308,64 @@ def test_the_dataset_can_be_copied_and_opened_elsewhere(train_dir, tmp_path):
     shutil.copytree(train_dir, tmp_path / "moved")
 
     assert len(open_dataset(tmp_path / "moved")) == len(open_dataset(train_dir))
+
+
+def test_one_game_in_every_k_is_taken_in_file_order_up_to_a_maximum(tmp_path):
+    specs = random_specs(1000, 12)
+    pgn = write_specs(tmp_path / "g.pgn.zst", specs)
+
+    path = build_dataset(pgn, tmp_path / "ds", "val", every=3, max_games=3)
+
+    manifest = open_dataset(path).manifest
+    assert manifest["game_ids"] == [specs[i].game_id for i in (0, 3, 6)]
+    assert manifest["selection"] == {"every": 3, "max_games": 3}
+    assert manifest["games"] == 3
+    expected = sum(len(specs[i].sans) for i in (0, 3, 6))
+    assert manifest["positions"] == expected
+
+
+def test_without_a_maximum_every_kth_game_is_taken_to_the_end(tmp_path):
+    specs = random_specs(1100, 10)
+    pgn = write_specs(tmp_path / "g.pgn.zst", specs)
+
+    path = build_dataset(pgn, tmp_path / "ds", "val", every=4)
+
+    manifest = open_dataset(path).manifest
+    assert manifest["game_ids"] == [specs[i].game_id for i in (0, 4, 8)]
+    assert manifest["selection"] == {"every": 4, "max_games": None}
+
+
+def test_by_default_every_game_is_taken_and_the_selection_is_recorded(tmp_path):
+    specs = random_specs(1200, 3)
+    path = build_dataset(write_specs(tmp_path / "g.pgn.zst", specs), tmp_path / "ds", "train")
+
+    manifest = open_dataset(path).manifest
+    assert manifest["selection"] == {"every": 1, "max_games": None}
+    assert manifest["games"] == 3
+
+
+def test_a_game_that_is_not_taken_is_not_even_parsed(tmp_path):
+    bad = Spec("badgame0", ["e4", "Ke3"], "1-0", [None, None])
+    specs = [*random_specs(1300, 1), bad, *random_specs(1310, 1)]
+    pgn = write_specs(tmp_path / "g.pgn.zst", specs)
+
+    path = build_dataset(pgn, tmp_path / "ds", "val", every=2)  # takes games 0 and 2
+
+    assert open_dataset(path).manifest["games"] == 2
+
+
+def test_the_workers_and_the_selection_work_together(tmp_path):
+    pgn = write_specs(tmp_path / "g.pgn.zst", random_specs(1400, 20))
+
+    one = build_dataset(pgn, tmp_path / "a" / "ds", "val", every=3, max_games=5)
+    two = build_dataset(pgn, tmp_path / "b" / "ds", "val", every=3, max_games=5, workers=2)
+
+    assert (one / "hash.npy").read_bytes() == (two / "hash.npy").read_bytes()
+
+
+@pytest.mark.parametrize("options", [{"every": 0}, {"every": -1}, {"max_games": 0}])
+def test_a_bad_selection_is_rejected(tmp_path, options):
+    pgn = write_specs(tmp_path / "g.pgn.zst", random_specs(1500, 2))
+
+    with pytest.raises(ValueError, match="every|max_games"):
+        build_dataset(pgn, tmp_path / "ds", "train", **options)
