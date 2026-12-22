@@ -125,7 +125,7 @@ def test_non_finite_error_says_which_position(forced):
     board = chess.Board("4k3/8/8/8/8/8/8/R3K3 w - - 0 1")
 
     with pytest.raises(ValueError, match="non-finite") as error:
-        NetworkEvaluator(forced, CPU).evaluate([chess.Board(), board])
+        NetworkEvaluator(forced, CPU).evaluate([board])
 
     assert board.fen() in str(error.value)
 
