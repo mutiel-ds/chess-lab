@@ -49,6 +49,14 @@ def load_config(path: Path) -> dict[str, Any]:
     return config
 
 
+def resolve_paths(spec: dict[str, Any]) -> dict[str, Any]:
+    """The player entry with a relative ``checkpoint`` resolved against the repository root."""
+    checkpoint = spec.get("checkpoint")
+    if isinstance(checkpoint, str) and not Path(checkpoint).is_absolute():
+        return {**spec, "checkpoint": str(ROOT / checkpoint)}
+    return spec
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
@@ -59,7 +67,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     seed = config["seed"]
     players = [
         # A string seed is hashed deterministically, one stream per player.
-        create_player(spec, default_seed=random.Random(f"{seed}:{index}").getrandbits(32))
+        create_player(
+            resolve_paths(spec), default_seed=random.Random(f"{seed}:{index}").getrandbits(32)
+        )
         for index, spec in enumerate(config["players"])
     ]
     openings = load_openings(ROOT / config["openings"])

@@ -1,0 +1,14 @@
+# Smoke test of the network player through UCI and fastchess: a checkpoint with random weights
+# (not trained) against the random player. Create the checkpoint first:
+#   uv run python scripts/init_checkpoint.py configs/models/resnet6x64.yaml --seed 0
+# It checks the whole path (UCI adapter, process, PGN). It says nothing about strength, and its
+# result does not go in the README. The network ignores the clock, so it gets a generous one.
+engines:  # the first one is the player under test
+  - {name: net_random_init, type: network, checkpoint: checkpoints/resnet6x64_seed0.pt, device: auto, tc: "900+5"}
+  - {name: random, type: random, seed: 1}
+tc: "10+0.1"
+openings: openings/openings.epd
+rounds: 5
+concurrency: 1
+control: "red sin entrenar (pesos aleatorios, seed 0), sin búsqueda (reloj 900+5, lo ignora) contra el jugador aleatorio; 1 partida a la vez"
+output_dir: results/network_vs_random_fastchess

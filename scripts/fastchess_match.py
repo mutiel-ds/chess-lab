@@ -57,7 +57,7 @@ def build_match(config: dict[str, Any]) -> tuple[Path, MatchConfig, str]:
     stockfish = None
     if any(entry.get("type") == "stockfish" for entry in config["engines"]):
         stockfish = resolve_tool("stockfish")
-    engines = tuple(engine_from_spec(entry, stockfish) for entry in config["engines"])
+    engines = tuple(engine_from_spec(entry, stockfish, root=ROOT) for entry in config["engines"])
     match = MatchConfig(
         engines=engines,
         tc=str(config["tc"]),

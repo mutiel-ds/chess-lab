@@ -3,13 +3,14 @@
 import io
 import subprocess
 import sys
+from pathlib import Path
 
 import chess
 import chess.engine
 import pytest
-from chess_engine.players.network_player import NetworkPlayer
 
 from chess_engine.eval import fastchess
+from chess_engine.players.network_player import NetworkPlayer
 from chess_engine.players.registry import create_player
 from chess_engine.uci.__main__ import main
 
@@ -283,3 +284,58 @@ def test_registry_lists_the_network_type():
     from chess_engine.players.registry import FACTORIES
 
     assert "network" in FACTORIES
+
+
+# --- arena and fastchess scripts ------------------------------------------------------------
+
+
+def load_script(name):
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location(f"{name}_script", root / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_arena_plays_a_match_with_the_network_player(tiny_checkpoint, tmp_path):
+    import yaml
+
+    config = {
+        "seed": 1,
+        "players": [spec(tiny_checkpoint, name="tiny_net"), {"type": "random"}],
+        "openings": "openings/openings.epd",
+        "pairs": 1,
+        "control": "test",
+    }
+    path = tmp_path / "match.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="utf-8")
+
+    assert load_script("arena").main([str(path), "--output-dir", str(tmp_path / "out")]) == 0
+
+    pgn = (tmp_path / "out" / "games.pgn").read_text(encoding="utf-8")
+    assert pgn.count('[Result "') == 2
+    assert "tiny_net" in pgn
+
+
+def test_arena_resolves_a_relative_checkpoint_against_the_repository_root():
+    script = load_script("arena")
+
+    resolved = script.resolve_paths({"type": "network", "checkpoint": "checkpoints/m.pt"})
+
+    assert resolved["checkpoint"] == str(script.ROOT / "checkpoints" / "m.pt")
+    assert script.resolve_paths({"type": "random"}) == {"type": "random"}
+
+
+def test_committed_network_configs_are_valid():
+    root = Path(__file__).resolve().parents[2]
+
+    arena = load_script("arena").load_config(root / "configs" / "arena" / "network_vs_random.yaml")
+    match = load_script("fastchess_match").load_config(
+        root / "configs" / "fastchess" / "network_vs_random.yaml"
+    )
+
+    assert arena["players"][0]["type"] == "network"
+    assert match["engines"][0]["type"] == "network"
+    assert arena["players"][0]["checkpoint"] == match["engines"][0]["checkpoint"]
