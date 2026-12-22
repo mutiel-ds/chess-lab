@@ -120,7 +120,7 @@ def test_cli_network_needs_a_checkpoint(capsys):
     with pytest.raises(SystemExit):
         run("--player", "network")
 
-    assert "--checkpoint" in capsys.readouterr().err
+    assert "error: --player network needs --checkpoint" in capsys.readouterr().err
 
 
 def test_cli_missing_checkpoint_file(tmp_path, capsys):
@@ -214,7 +214,9 @@ def test_fastchess_resolves_a_relative_checkpoint_against_the_root(tmp_path, tin
 
 
 def test_fastchess_network_entry_needs_an_existing_checkpoint(tmp_path):
-    with pytest.raises(ValueError, match="checkpoint"):
+    with pytest.raises(
+        ValueError, match=r"^network needs a checkpoint \(the path of a \.pt file\)$"
+    ):
         fastchess.engine_from_spec({"type": "network"})
     with pytest.raises(ValueError, match="not found"):
         fastchess.engine_from_spec({"type": "network", "checkpoint": str(tmp_path / "x.pt")})
@@ -339,3 +341,52 @@ def test_committed_network_configs_are_valid():
     assert arena["players"][0]["type"] == "network"
     assert match["engines"][0]["type"] == "network"
     assert arena["players"][0]["checkpoint"] == match["engines"][0]["checkpoint"]
+
+
+def test_cli_help_describes_the_network_options(capsys):
+    with pytest.raises(SystemExit):
+        run("--help")
+
+    text = " ".join(capsys.readouterr().out.split())
+    assert "--checkpoint CHECKPOINT checkpoint of the network player" in text
+    assert "--device DEVICE device of the network player: auto (default), cpu, cuda, mps" in text
+    assert (
+        "--temperature TEMPERATURE sampling temperature of the network player; "
+        "0 (default) plays the best move" in text
+    )
+
+
+def test_cli_option_of_another_player_names_the_owner(capsys):
+    with pytest.raises(SystemExit):
+        run("--player", "network", "--checkpoint", "x.pt", "--depth", "2")
+
+    assert "--depth only applies to --player alphabeta, not to network" in capsys.readouterr().err
+
+
+def test_registry_device_defaults_to_auto(tiny_checkpoint, monkeypatch):
+    import torch
+
+    from chess_engine.players import network_player
+
+    requested = []
+
+    def fake_resolve(name):
+        requested.append(name)
+        return torch.device("cpu")
+
+    monkeypatch.setattr(network_player, "resolve_device", fake_resolve)
+
+    create_player({"type": "network", "checkpoint": str(tiny_checkpoint)}, default_seed=1)
+
+    assert requested == ["auto"]
+
+
+def test_fastchess_relative_checkpoint_without_a_root_is_relative_to_the_cwd(
+    tmp_path, tiny_checkpoint, monkeypatch
+):
+    (tmp_path / "m.pt").write_bytes(tiny_checkpoint.read_bytes())
+    monkeypatch.chdir(tmp_path)
+
+    engine = fastchess.engine_from_spec({"type": "network", "checkpoint": "m.pt"})
+
+    assert engine.args[engine.args.index("--checkpoint") + 1] == "m.pt"

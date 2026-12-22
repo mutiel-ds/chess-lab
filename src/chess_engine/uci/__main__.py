@@ -11,11 +11,11 @@ from chess_engine.uci.adapter import UciAdapter
 AUTHOR = "mutiel-ds"
 
 # Which players each option belongs to (--seed is accepted by all of them).
-OPTION_OWNERS = {
-    "depth": {"alphabeta"},
-    "checkpoint": {"network"},
-    "device": {"network"},
-    "temperature": {"network"},
+OPTION_OWNER = {
+    "depth": "alphabeta",
+    "checkpoint": "network",
+    "device": "network",
+    "temperature": "network",
 }
 
 
@@ -47,9 +47,10 @@ def main(
         value = getattr(args, name)
         if value is None:
             continue
-        if args.player not in OPTION_OWNERS[name]:
-            owners = " or ".join(sorted(OPTION_OWNERS[name]))
-            parser.error(f"--{name} only applies to --player {owners}, not to {args.player}")
+        if args.player != OPTION_OWNER[name]:
+            parser.error(
+                f"--{name} only applies to --player {OPTION_OWNER[name]}, not to {args.player}"
+            )
         options[name] = value
     if args.player == "network" and "checkpoint" not in options:
         parser.error("--player network needs --checkpoint")
