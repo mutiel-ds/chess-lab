@@ -3,10 +3,10 @@
 import chess
 import numpy as np
 import pytest
-from chess_engine.data.identity import hash_packed, position_hash
-from chess_engine.data.packing import pack_planes
 from dataset_helpers import SPECIAL_GAMES, random_sans, replay
 
+from chess_engine.data.identity import hash_packed, position_hash
+from chess_engine.data.packing import pack_planes
 from chess_engine.encoding.planes import encode_board
 
 MASK = (1 << 64) - 1

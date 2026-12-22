@@ -1,0 +1,9 @@
+# Positions of the games of this partition (docs/decisions/0011 and 0015).
+# uv run python scripts/build_dataset.py configs/data/datasets/lichess_2026-10_val.yaml
+name: lichess_2026-10_val
+source: lichess_2026-10_val  # <data dir>/raw/<source>.pgn.zst, written by scripts/fetch_games.py
+partition: val
+reference: lichess_2026-09_train  # train used for the novel view (0011 §5)
+disjoint_from: [lichess_2026-09_train]
+workers: 1  # see docs/decisions/0015 for the measured speed-up; --workers overrides
+chunk_positions: 262144
