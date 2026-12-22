@@ -28,7 +28,8 @@ REASONS = (
 
 RESULTS = frozenset({"1-0", "0-1", "1/2-1/2"})
 _TIME_CONTROL = re.compile(r"(\d+)\+(\d+)")
-_SITE = re.compile(r"https://lichess\.org/(\w+)")
+# The dumps write https://lichess.org/<id> up to 2026-09 and .../game/<id> from 2026-10.
+_SITE = re.compile(r"https://lichess\.org/(?:game/)?(\w+)")
 
 
 def estimated_seconds(time_control: str, increment_factor: int) -> int | None:
