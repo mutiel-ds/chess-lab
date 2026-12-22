@@ -1,0 +1,5 @@
+# Default network of milestone 2 (SPEC.md §4). Used as `build_network(load_model_config(path))`.
+encoder: planes20
+backbone: {name: resnet, blocks: 6, filters: 64}
+policy_head: from_to
+value_head: wdl
