@@ -5,8 +5,8 @@ Los objetivos, la arquitectura y los hitos están en [`SPEC.md`](SPEC.md); las d
 [`docs/decisions/`](docs/decisions/).
 
 Estado: hito 1 (base) terminado; hito 2 (supervisado) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
-una arena, un adaptador UCI, un envoltorio de `fastchess` para medir contra Stockfish y el encoder que
-usará la red (todavía no hay red).
+una arena, un adaptador UCI, un envoltorio de `fastchess` para medir contra Stockfish, el encoder, un
+lector de partidas de Lichess y la red (todavía sin entrenar).
 
 ## Instalación
 
@@ -66,6 +66,26 @@ move = index_to_move(index, board)  # e2e4
 
 El orden de los planos y la fórmula de los índices están en
 [`docs/decisions/0002`](docs/decisions/0002-codificacion-de-jugadas-y-orientacion.md).
+
+## Datos
+
+```
+uv run python scripts/fetch_games.py configs/data/lichess_2026-09_train.yaml
+```
+
+Lee en streaming el volcado mensual de Lichess, sin bajarlo entero, y para al completar el cupo. Se
+queda con las primeras partidas que cumplen los filtros: ambos jugadores por encima de 2000, sin bullet,
+con `[%eval]`, y sin bots, abandonos ni infracciones de las reglas. Escribe
+`<datos>/raw/<nombre>.pgn.zst` y un manifiesto JSON con el origen, los filtros y los descartes. La
+carpeta de datos es `CHESS_LAB_DATA_DIR` o `data_dir` en `configs/local.yaml`; por defecto, `data/`
+(fuera de Git). Ver [`docs/decisions/0013`](docs/decisions/0013-lector-de-volcados-de-lichess.md).
+
+## Red
+
+ResNet de 6 bloques y 64 filtros (531.028 parámetros), con cabeza de policy (4168 logits) y de value (3
+logits: victoria, tablas, derrota). Se construye desde `configs/models/resnet6x64.yaml` con
+`build_network`, y los checkpoints no dependen del dispositivo. Todavía no está entrenada. Ver
+[`docs/decisions/0014`](docs/decisions/0014-red-del-hito-2.md).
 
 ## Arena
 

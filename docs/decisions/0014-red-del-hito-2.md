@@ -1,7 +1,7 @@
 # 0014 — Red del hito 2: ResNet, cabezas, configuración y checkpoints
 
 - Fecha: 2026-12-20
-- Estado: propuesta
+- Estado: aceptada (2026-12-22)
 - Relacionada: 0001 §4 y §6; 0002 §2 y §4; 0010; `SPEC.md` §3 y §4
 
 Código en `src/chess_engine/models/`; configuración por defecto en `configs/models/resnet6x64.yaml`.
@@ -32,7 +32,7 @@ Código en `src/chess_engine/models/`; configuración por defecto en `configs/mo
 Origen-destino, `logit[o, t]` con índice `o·64 + t`; subpromociones con `d → 9` sobre los tokens 48 a 55
 (`4096 + columna·9 + dirección·3 + pieza`, ver 0002). **No enmascara** jugadas ilegales.
 
-| | `from_to` (propuesta) | `linear_from_to` (comparación) |
+| | `from_to` (por defecto) | `linear_from_to` (comparación) |
 |---|---|---|
 | Fórmula | `<from(x_o), to(x_t)> / √dim` | `W[t] · x_o + b[t]` |
 | Parámetros extra con d=64 | 8.320 + 585 (promociones) = 8.905 | 4.160 + 585 = 4.745 |

@@ -1,8 +1,7 @@
 # 0013 — Lector en streaming de los volcados de Lichess
 
 - Fecha: 2026-12-20
-- Estado: **propuesta**. Los meses, los cupos y la lectura en streaming ya están aceptados en 0011 §1.
-  Lo demás (en especial §3, §4 y §5) espera el visto bueno del autor.
+- Estado: aceptada (2026-12-22)
 - Relacionada: 0004; 0011 §1; `SPEC.md` §3, §5 y §8
 
 ## 1. Lectura: streaming, reanudación y fin de fichero
@@ -61,12 +60,12 @@ motivo que falla, en este orden, y el manifiesto los lista todos (con 0 si no oc
   `no_site` evita partidas sin identificador en el manifiesto.
 - **Los umbrales son configurables** (YAML, `filters:`); el manifiesto guarda los efectivos.
 
-## 3. Propuestas sobre qué partidas excluir
+## 3. Qué partidas excluir
 
-- **Propuesta: excluir `BOT`**. La policy aprende jugadas humanas (`SPEC.md` §5); un bot de Lichess suele
+- **Decisión: excluir `BOT`**. La policy aprende jugadas humanas (`SPEC.md` §5); un bot de Lichess suele
   ser un motor, con otro estilo y, con `[%eval]`, a menudo más fuerte que el humano de 2000. Se puede
   quitar con `exclude_titles: []`.
-- **Propuesta: excluir `Abandoned` y `Rules infraction`**. En una partida abandonada el resultado no dice
+- **Decisión: excluir `Abandoned` y `Rules infraction`**. En una partida abandonada el resultado no dice
   nada de la posición (el rival se fue), y el value aprendería ruido. Una infracción de reglas (p. ej.
   uso de ayuda externa) no es juego humano limpio.
 - **Derrotas por tiempo (`Time forfeit`): se conservan y se cuentan** (`selected_terminations` del
@@ -77,7 +76,7 @@ motivo que falla, en este orden, y el manifiesto los lista todos (con 0 si no oc
 
 ## 4. Correspondencia (`TimeControl "-"`)
 
-- **Propuesta**: `correspondence: keep` por defecto, configurable (`drop`).
+- **Decisión**: `correspondence: keep` por defecto, configurable (`drop`).
 - **Por qué mantenerlas**: el criterio del autor es "sin bullet"; la correspondencia es lo contrario de
   bullet y se queda con más tiempo para pensar. Quitarla añadiría un criterio no pedido.
 - **Contra**: se puede consultar el explorador de aperturas y los finales; las partidas no llevan
