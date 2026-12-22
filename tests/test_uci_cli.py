@@ -87,4 +87,4 @@ def test_depth_for_the_random_player_reports_the_reason(capsys):
     with pytest.raises(SystemExit):
         run("--player", "random", "--depth", "2")
 
-    assert "Invalid options for player 'random'" in capsys.readouterr().err
+    assert "--depth only applies to --player alphabeta" in capsys.readouterr().err
