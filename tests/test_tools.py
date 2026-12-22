@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def clean_env(monkeypatch):
     monkeypatch.delenv("CHESS_LAB_STOCKFISH", raising=False)
     monkeypatch.delenv("CHESS_LAB_FASTCHESS", raising=False)
+    monkeypatch.delenv("CHESS_LAB_DATA_DIR", raising=False)
 
 
 def fake_binary(directory, name="engine.exe"):
@@ -248,3 +249,112 @@ def test_error_messages_mention_what_to_do(tmp_path):
         ValueError, match=r"Unknown tool 'lc0'; known: \['fastchess', 'stockfish'\]"
     ):
         tools.find_tool("lc0")
+
+
+# --- Data directory --------------------------------------------------------------------------
+
+
+def test_data_dir_env_var_name():
+    assert tools.DATA_DIR_ENV_VAR == "CHESS_LAB_DATA_DIR"
+
+
+def test_data_dir_defaults_to_data_in_the_repo_root(tmp_path):
+    assert tools.resolve_data_dir(config_path=tmp_path / "missing.yaml") == ROOT / "data"
+
+
+def test_data_dir_comes_from_the_config_file(tmp_path):
+    config = write_config(tmp_path, {"data_dir": str(tmp_path / "mine")})
+
+    assert tools.resolve_data_dir(config_path=config) == tmp_path / "mine"
+
+
+def test_data_dir_env_var_has_priority_over_the_file(tmp_path, monkeypatch):
+    config = write_config(tmp_path, {"data_dir": str(tmp_path / "from_file")})
+    monkeypatch.setenv("CHESS_LAB_DATA_DIR", str(tmp_path / "from_env"))
+
+    assert tools.resolve_data_dir(config_path=config) == tmp_path / "from_env"
+
+
+def test_empty_data_dir_env_var_counts_as_unset(tmp_path, monkeypatch):
+    config = write_config(tmp_path, {"data_dir": str(tmp_path / "from_file")})
+    monkeypatch.setenv("CHESS_LAB_DATA_DIR", "")
+
+    assert tools.resolve_data_dir(config_path=config) == tmp_path / "from_file"
+
+
+def test_null_or_empty_data_dir_in_the_file_counts_as_unset(tmp_path):
+    for value in (None, ""):
+        config = write_config(tmp_path, {"data_dir": value})
+
+        assert tools.resolve_data_dir(config_path=config) == ROOT / "data"
+
+
+def test_data_dir_does_not_need_to_exist(tmp_path):
+    config = write_config(tmp_path, {"data_dir": str(tmp_path / "not" / "yet")})
+
+    assert not tools.resolve_data_dir(config_path=config).exists()
+
+
+def test_data_dir_expands_the_user_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    config = write_config(tmp_path, {"data_dir": "~/chess-data"})
+
+    assert tools.resolve_data_dir(config_path=config) == tmp_path / "chess-data"
+
+
+def test_relative_data_dir_in_the_file_is_relative_to_the_repo_root(tmp_path):
+    config = write_config(tmp_path, {"data_dir": "../shared-data"})
+
+    assert tools.resolve_data_dir(config_path=config) == ROOT / ".." / "shared-data"
+
+
+def test_relative_data_dir_in_the_env_var_is_relative_to_the_working_directory(
+    tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CHESS_LAB_DATA_DIR", "rel-data")
+
+    assert tools.resolve_data_dir(config_path=tmp_path / "x.yaml") == Path.cwd() / "rel-data"
+
+
+def test_data_dir_must_be_a_string(tmp_path):
+    config = write_config(tmp_path, {"data_dir": ["a", "b"]})
+
+    with pytest.raises(ValueError, match="data_dir"):
+        tools.resolve_data_dir(config_path=config)
+
+
+def test_data_dir_and_tools_live_in_the_same_file(tmp_path):
+    binary = fake_binary(tmp_path)
+    config = write_config(tmp_path, {"stockfish": str(binary), "data_dir": str(tmp_path / "d")})
+
+    assert tools.resolve_tool("stockfish", config_path=config) == binary
+    assert tools.resolve_data_dir(config_path=config) == tmp_path / "d"
+
+
+def test_a_typo_next_to_data_dir_is_still_rejected(tmp_path):
+    config = write_config(tmp_path, {"data_dir": str(tmp_path), "datadir": "x"})
+
+    with pytest.raises(ValueError, match="datadir"):
+        tools.resolve_data_dir(config_path=config)
+
+
+def test_unknown_key_error_lists_data_dir_among_the_known_keys(tmp_path):
+    config = write_config(tmp_path, {"oops": "x"})
+
+    with pytest.raises(ValueError, match="data_dir"):
+        tools.resolve_tool("stockfish", config_path=config)
+
+
+def test_the_example_config_documents_data_dir():
+    text = (ROOT / "configs" / "local.example.yaml").read_text(encoding="utf-8")
+
+    assert "data_dir" in text
+    assert "CHESS_LAB_DATA_DIR" in text
+
+
+def test_the_default_paths_are_spelled_exactly():
+    # Compared as text: on Windows and macOS paths are equal whatever their case.
+    assert str(tools.default_config_path()) == str(ROOT / "configs" / "local.yaml")
+    assert str(tools.resolve_data_dir(config_path=ROOT / "no-such-file.yaml")) == str(ROOT / "data")

@@ -1,5 +1,6 @@
 # Local paths of external binaries. Copy this file to configs/local.yaml (git-ignored) and edit.
-# The environment variables CHESS_LAB_STOCKFISH and CHESS_LAB_FASTCHESS take priority over it.
+# The environment variables CHESS_LAB_STOCKFISH, CHESS_LAB_FASTCHESS and CHESS_LAB_DATA_DIR take
+# priority over it.
 # Leave a key out (or empty) if you do not have that tool: only what needs it will complain.
 
 # Stockfish (rival and reference), https://stockfishchess.org/download/
@@ -12,3 +13,11 @@ stockfish: C:/Users/you/tools/stockfish/stockfish-windows-x86-64-avx2.exe
 #   macOS:   fastchess: ~/tools/fastchess/fastchess        # built with `make`, or a release binary
 # Use forward slashes on Windows (or single quotes around backslashes). "~" is expanded.
 fastchess: C:/Users/you/tools/fastchess/fastchess.exe
+
+# Where raw dumps and datasets go (never in Git). Optional: the default is data/ in the repository
+# root, and every git worktree has its own root. Set this (or CHESS_LAB_DATA_DIR) to share one
+# folder between worktrees or to put the data on a bigger disk. "~" is expanded; a relative path
+# is relative to the repository root.
+#   Windows: data_dir: D:/chess-data
+#   macOS:   data_dir: ~/chess-data
+# data_dir: D:/chess-data
