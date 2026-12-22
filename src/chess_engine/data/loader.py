@@ -122,6 +122,7 @@ class BatchLoader:
         self.start_method = "spawn"
         self._batches: list[np.ndarray] = []
         self._start = 0
+        self._loader: DataLoader[Batch] | None = None
         self.set_epoch(0)
 
     def _selection(self, epoch: int) -> np.ndarray:
@@ -162,18 +163,35 @@ class BatchLoader:
     def __len__(self) -> int:
         return len(self._batches) - self._start
 
+    def _torch_loader(self) -> "DataLoader[Batch]":
+        """The ``DataLoader``, created once so that its workers survive from epoch to epoch
+        (starting a ``spawn`` process costs seconds: it imports torch and python-chess)."""
+        if self._loader is None:
+            source = _BatchSource(self.dataset, unpack_in_worker=self.unpack_on == "worker")
+            self._loader = DataLoader(
+                source,
+                sampler=_CurrentBatches(self),
+                batch_size=None,
+                num_workers=self.num_workers,
+                multiprocessing_context=self.start_method if self.num_workers else None,
+                persistent_workers=self.num_workers > 0,
+                pin_memory=self.device.type == "cuda",
+            )
+        return self._loader
+
     def __iter__(self) -> Iterator[Batch]:
-        source = _BatchSource(self.dataset, unpack_in_worker=self.unpack_on == "worker")
-        loader: DataLoader[Batch] = DataLoader(
-            source,
-            sampler=self._batches[self._start :],
-            batch_size=None,
-            num_workers=self.num_workers,
-            multiprocessing_context=self.start_method if self.num_workers else None,
-            pin_memory=self.device.type == "cuda",
-        )
-        for batch in loader:
+        for batch in self._torch_loader():
             if self.unpack_on == "device":
                 yield expand_torch({k: v.to(self.device) for k, v in batch.items()})
             else:
                 yield {k: v.to(self.device, non_blocking=True) for k, v in batch.items()}
+
+
+class _CurrentBatches:
+    """Sampler that yields the index arrays of whatever epoch the loader is set to."""
+
+    def __init__(self, owner: BatchLoader) -> None:
+        self.owner = owner
+
+    def __iter__(self) -> Iterator[np.ndarray]:
+        return iter(self.owner._batches[self.owner._start :])

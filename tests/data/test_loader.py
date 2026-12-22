@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 import torch
+from dataset_helpers import Spec, random_specs, write_specs
+
 from chess_engine.data.build import build_dataset
 from chess_engine.data.dataset import open_dataset
 from chess_engine.data.loader import BatchLoader
-from dataset_helpers import Spec, random_specs, write_specs
-
 from chess_engine.encoding.moves import POLICY_SIZE
 
 
@@ -247,3 +247,17 @@ def test_a_single_position_dataset_still_makes_a_batch(tmp_path):
     (batch,) = epoch_batches(BatchLoader(open_dataset(path), batch_size=16, seed=0))
 
     assert batch["planes"].shape == (1, 20, 8, 8)
+
+
+def test_consecutive_epochs_with_workers_match_the_single_process_loader(datasets):
+    train, _, _ = datasets
+    plain = BatchLoader(train, batch_size=64, seed=4)
+    workers = BatchLoader(train, batch_size=64, seed=4, num_workers=2)
+
+    for epoch in (0, 1, 2):
+        want = epoch_batches(plain, epoch=epoch)
+        got = epoch_batches(workers, epoch=epoch, start_batch=epoch)
+        assert len(got) == len(want) - epoch
+        for a, b in zip(got, want[epoch:], strict=True):
+            assert torch.equal(a["index"], b["index"])
+            assert torch.equal(a["planes"], b["planes"])
