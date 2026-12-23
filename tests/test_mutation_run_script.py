@@ -173,7 +173,11 @@ def test_the_mutmut_command(monkeypatch, patterns, max_children, arguments):
     monkeypatch.setattr(script.subprocess, "run", fake_run)
 
     assert script.run_mutmut(patterns, max_children) == 5
-    assert commands == [[sys.executable, "-m", "mutmut", "run", *arguments]]
+    ((program, *rest),) = commands
+    # Not ``python -m mutmut``: its worker processes cannot start that way on Windows.
+    assert Path(program).stem == "mutmut"
+    assert Path(program).parent == Path(sys.executable).parent
+    assert rest == ["run", *arguments]
 
 
 def test_the_report_says_so_when_no_mutants_were_run(tmp_path, monkeypatch, capsys):
