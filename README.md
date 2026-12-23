@@ -6,7 +6,7 @@ Los objetivos, la arquitectura y los hitos están en [`SPEC.md`](SPEC.md); las d
 
 Estado: hito 1 (base) terminado; hito 2 (supervisado) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
 una arena, un adaptador UCI, un envoltorio de `fastchess` para medir contra Stockfish, el encoder, un
-lector de partidas de Lichess, la red (todavía sin entrenar) y un jugador que elige con ella, sin búsqueda.
+lector de partidas de Lichess, el dataset de posiciones, la red (todavía sin entrenar) y un jugador que elige con ella, sin búsqueda.
 
 ## Instalación
 
@@ -80,6 +80,26 @@ con `[%eval]`, y sin bots, abandonos ni infracciones de las reglas. Escribe
 `<datos>/raw/<nombre>.pgn.zst` y un manifiesto JSON con el origen, los filtros y los descartes. La
 carpeta de datos es `CHESS_LAB_DATA_DIR` o `data_dir` en `configs/local.yaml`; por defecto, `data/`
 (fuera de Git). Ver [`docs/decisions/0013`](docs/decisions/0013-lector-de-volcados-de-lichess.md).
+
+Validación y test salen de reservas de 40.000 partidas: `configs/data/lichess_2026-10_pool.yaml` y
+`configs/data/lichess_2026-11_pool.yaml`. Para convertir las partidas en posiciones listas para entrenar:
+
+```
+uv run python scripts/build_dataset.py configs/data/datasets/lichess_2026-09_train.yaml
+uv run python scripts/build_dataset.py configs/data/datasets/lichess_2026-10_val.yaml
+```
+
+Hay que empezar por train, porque validación se compara con él. El resultado queda en
+`<datos>/processed/<nombre>/`:
+
+| Conjunto | Mes | Partidas | Posiciones | Tamaño |
+|---|---|---|---|---|
+| train | 2026-09 | 100.000 | 7.638.964 | 1,79 GB |
+| validación | 2026-10 | 5.000 (1 de cada 8) | 386.875 | 90 MB |
+
+El 81,9 % de las posiciones de validación no aparece en train. El test (2026-11) se reserva para el cierre
+del hito, y `open_dataset` no lo abre sin pedirlo expresamente. Ver
+[`docs/decisions/0015`](docs/decisions/0015-dataset-de-posiciones.md).
 
 ## Red
 
