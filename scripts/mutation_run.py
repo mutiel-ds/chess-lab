@@ -16,6 +16,7 @@ Exits with the status of ``mutmut``, or 0 when there is nothing to mutate.
 
 import argparse
 import ast
+import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -52,9 +53,13 @@ def pattern(path: str) -> str:
 
 
 def run_mutmut(patterns: Sequence[str], max_children: int | None) -> int:
+    # The installed command and not ``python -m mutmut``: a spawned process (Windows, macOS)
+    # does not import a package's ``__main__`` again, so the workers of mutmut cannot start.
+    program = shutil.which("mutmut", path=str(Path(sys.executable).parent))
+    if program is None:
+        raise SystemExit("mutmut is not installed in this environment (run uv sync)")
     limit = [] if max_children is None else ["--max-children", str(max_children)]
-    command = [sys.executable, "-m", "mutmut", "run", *limit, *patterns]
-    return subprocess.run(command, check=False).returncode
+    return subprocess.run([program, "run", *limit, *patterns], check=False).returncode
 
 
 def main(argv: Sequence[str] | None = None) -> int:
