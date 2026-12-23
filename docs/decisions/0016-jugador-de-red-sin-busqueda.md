@@ -91,8 +91,9 @@ Código en `src/chess_engine/players/` (`evaluation.py`, `network_evaluator.py`,
 - `scripts/arena.py` y `scripts/fastchess_match.py` resuelven `checkpoint` contra la raíz, como el
   resto de rutas de sus YAML.
 - **Cambio en tests existentes**: `tests/test_fastchess.py` fija la lista de tipos de motor y
-  `tests/test_uci_cli.py` el texto de la ayuda y el mensaje de `--depth` con `random`. Los tres se
-  actualizaron en commits propios porque el contrato creció, no para que pasen.
+  `tests/test_uci_cli.py` el texto de la ayuda y el mensaje de `--depth` con `random`. El primero se
+  actualizó en el commit de tests en rojo y los otros dos en commits propios, porque el contrato
+  creció; no se debilitó ninguno.
 
 ## 7. Arranque sin PyTorch
 
