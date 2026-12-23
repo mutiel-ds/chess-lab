@@ -1,7 +1,7 @@
 # 0016 — Jugador de red sin búsqueda
 
 - Fecha: 2026-12-22
-- Estado: propuesta
+- Estado: aceptada (2026-12-23)
 - Relacionada: 0002; 0003 §1 y §2; 0007; 0008; 0010; 0012 §5; 0014; `SPEC.md` §4
 
 Código en `src/chess_engine/players/` (`evaluation.py`, `network_evaluator.py`, `search.py`,
