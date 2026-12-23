@@ -1,6 +1,6 @@
 # 0015 — Dataset de posiciones: formato en disco, identidad, particiones y dataloader
 
-- Fecha: 2026-12-22 (§4, selección de partidas: 2026-12-23)
+- Fecha: 2026-12-22 (§4 selección de partidas y §7 con el train completo: 2026-12-23)
 - Estado: propuesta
 - Relacionada: 0002; 0011 §2–§7; 0012 §2; 0013 §6; `SPEC.md` §4 y §5.1
 
@@ -29,7 +29,7 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
   | `train_count` | `uint32` | 4 | repeticiones en train (§5) |
 
 - **Medido**: 233 bytes por posición en la muestra de 1.000 partidas (75.496 posiciones, 17,6 MB). Los
-  planos son el 58 % y las jugadas legales el 26 % (30,2 de media). A 7,6 M de posiciones son unos 1,8 GB.
+  planos son el 58 % y las jugadas legales el 26 % (30,2 de media). El train completo (7,6 M de posiciones) ocupa 1,78 GB.
 - **Los planos salen de `encode_board`**, no de una segunda implementación; `pack_planes` falla si recibe
   algo que no cabe (plano no binario, reloj que no es `min(c/100, 1)`, repetición 2 sin repetición 1).
   El plano de 50 jugadas se guarda como entero 0–100 y se reconstruye con una tabla `float32(min(c/100, 1))`
@@ -145,18 +145,17 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
 
 ## 7. Medidas (datos reales; Windows 11, RTX 5080, 24 hilos, 64 GB)
 
-- **Construcción del train parcial** (65.883 partidas, 5.030.994 posiciones), 8 procesos: **99 s**,
-  1.172 MB, pico de memoria del proceso principal 1,44 GB (incluye las páginas de los ficheros mapeados).
-  Extrapolado a 100.000 partidas: unos 2,5 minutos, 7,6 M de posiciones y 1,8 GB.
-- **Validación** (5.000 partidas, 1 de cada 8 de la reserva de octubre): 386.875 posiciones, 90 MB, 8 s.
+- **Construcción del train completo** (100.000 partidas, 7.638.964 posiciones), 8 procesos: **101 s**,
+  1.780 MB, pico de memoria del proceso principal 2,15 GB (incluye las páginas de los ficheros mapeados).
+- **Validación** (5.000 partidas, 1 de cada 8 de la reserva de octubre): 386.875 posiciones, 90 MB, 6 s.
 - **Muestra de 1.000 partidas** (75.496 posiciones): 8,9 s con 1 proceso, 3,1 s con 4 y 2,4 s con 12. Con 1
   proceso el perfil (`cProfile`) reparte: generar y numerar las jugadas legales ~37 %, `encode_board` ~29 %,
   leer el PGN ~14 %, leer `[%eval]` ~12 %. No hay un cuello de botella único que optimizar.
-- **Posiciones sin evaluación**: 65.886 de 5 M en train (las iniciales y 3 más).
-- **Duplicados en train parcial**: 4.191.980 posiciones distintas de 5.030.994 (el 17 % son repeticiones).
-- **Vista *novel*** de la validación contra ese train parcial: **82,6 %** de las posiciones. Por jugadas
-  previas (*plies*): 0–9, 6,6 %; 10–19, 63,2 %; 20–29, 97,0 %; 30 o más, 99,7 %. Con el train completo será
-  algo menor.
+- **Posiciones sin evaluación**: 100.047 de 7,6 M en train (las 100.000 iniciales y 47 más).
+- **Duplicados en train**: 6.308.344 posiciones distintas de 7.638.964 (el 17 % son repeticiones); la inicial
+  aparece 100.000 veces.
+- **Vista *novel*** de la validación contra el train completo: **81,9 %** de las posiciones. Por jugadas
+  previas (*plies*): 0–9, 5,4 %; 10–19, 59,5 %; 20–29, 96,3 %; 30 o más, 99,6 %.
 - **Dataloader**, lotes de 1.024, 5 épocas con el dataset ya en caché de disco (tamaño pequeño, 75.496 posiciones):
 
   | Dispositivo | Desempaquetado | Trabajadores | Posiciones/s (épocas 2–5) |
@@ -169,28 +168,28 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
   | CUDA | dispositivo | 0 / 2 / 4 | 610.000–680.000 / 650.000–710.000 / 590.000–670.000 |
 
   La primera época con trabajadores es de 6.000–15.000 posiciones/s por el arranque.
-- **A escala** (train parcial, 5 M de posiciones, CUDA, lotes de 1.024, 3 épocas, posiciones/s):
+- **A escala** (train completo, 7,6 M de posiciones, CUDA, lotes de 1.024, 3 épocas, posiciones/s):
 
   | Trabajadores | Desempaquetado | Época 1 | Épocas 2–3 |
   |---|---|---|---|
-  | 0 | trabajador | 396.000 | 377.000–424.000 |
-  | 0 | dispositivo | 464.000 | 487.000–528.000 |
-  | 4 | trabajador | 97.000 | 145.000–148.000 |
-  | 4 | dispositivo | 117.000 | 578.000–609.000 |
+  | 0 | trabajador | 730.000 | 655.000–690.000 |
+  | 0 | dispositivo | 731.000 | 744.000–745.000 |
+  | 4 | trabajador | 155.000 | 192.000 |
+  | 4 | dispositivo | 205.000 | 987.000–994.000 |
 
-  Preparar una época (`set_epoch`) cuesta 0,26 s, o 1,5 s con `max_per_game`.
-- **Lectura**: en un solo proceso se llega a 600.000–900.000 posiciones/s con el dataset en caché, más de lo
-  que consumirá el entrenamiento de una ResNet pequeña. Los trabajadores **no ayudan** con datos en caché:
-  copiar los lotes `float32` entre procesos cuesta más que desempaquetarlos. Desempaquetar en el dispositivo
-  solo compensa si hay trabajadores (3,5–4 veces más rápido que con `float32` entre procesos), y con
-  `num_workers=0` empata. **Recomendación provisional: `num_workers=0`, con `unpack_on="device"` en CUDA.** Con el dataset
-  completo (1,8 GB)
-  seguirá en la caché del sistema en una máquina con 64 GB; en un equipo con poca RAM, o con un dataset mayor
-  que la RAM, la lectura aleatoria del disco sí podría limitar y habría que volver a medir.
+  Preparar una época (`set_epoch`) cuesta 0,32 s, o 1,9 s con `max_per_game=10`. Es una sola ejecución por
+  configuración: otra, con el train parcial, dio cifras entre un 25 % y un 40 % más bajas.
+- **Lectura**: con el dataset en caché, un solo proceso lee 650.000–900.000 posiciones/s, más de lo que
+  previsiblemente consumirá el entrenamiento de una ResNet pequeña. Con `float32` entre procesos los
+  trabajadores **empeoran** (copiar cuesta más que desempaquetar). Con `unpack_on="device"`, 4 trabajadores
+  ganan alrededor de un 33 % a partir de la segunda época en esta ejecución (15 % en la del parcial), y
+  pierden en la primera por el arranque. **Recomendación provisional: `num_workers=0`, con
+  `unpack_on="device"` en CUDA**, y volver a medir con el bucle de entrenamiento real. El dataset (1,8 GB)
+  cabe en la caché del sistema con 64 GB; en un equipo con poca RAM, o con un dataset mayor que la RAM, la
+  lectura aleatoria del disco sí podría limitar.
 
 ## 8. Lo que no está comprobado
 
-- El train completo de 100.000 partidas: se ha medido con el parcial de 65.883.
 - El test de noviembre no se ha procesado ni mirado.
 - El comportamiento con la caché fría del disco y en macOS (solo se ha ejecutado en Windows; el CI cubre
   Linux y macOS con los tests, pero sin medir).
