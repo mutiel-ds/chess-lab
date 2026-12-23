@@ -16,7 +16,7 @@ import hashlib
 import io
 import shutil
 from collections import deque
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future, ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
@@ -44,6 +44,7 @@ from chess_engine.data.lichess import PgnError
 from chess_engine.data.packing import pack_planes
 from chess_engine.data.partitions import (
     attach_counts,
+    check_disjoint,
     count_in_train,
     reference_entry,
 )
@@ -62,6 +63,7 @@ PER_POSITION = (  # columns that a game contributes as they are
     "eval_kind",
     "eval_value",
     "result",
+    "time_forfeit",
     "white_to_move",
     "ply",
 )
@@ -87,6 +89,7 @@ def _eval_of(node: chess.pgn.GameNode) -> tuple[int, int]:
 def game_rows(game: chess.pgn.Game) -> GameRows:
     """All the positions of one game as column arrays (without ``hash``, ``game`` or offsets)."""
     result = RESULTS[game.headers["Result"]]
+    time_forfeit = game.headers.get("Termination") == "Time forfeit"
     board = game.board()
     previous: chess.pgn.GameNode = game
     rows: dict[str, list[Any]] = {name: [] for name in COLUMNS}
@@ -106,6 +109,7 @@ def game_rows(game: chess.pgn.Game) -> GameRows:
         rows["eval_kind"].append(kind)
         rows["eval_value"].append(value)
         rows["result"].append(result)
+        rows["time_forfeit"].append(time_forfeit)
         rows["white_to_move"].append(board.turn)
         rows["ply"].append(ply)
         legal_counts.append(len(indices))
@@ -246,14 +250,18 @@ def _write_columns(
     progress: Progress | None,
     every: int,
     max_games: int | None,
-) -> tuple[_ColumnWriter, list[str], int]:
-    """Stream the games into raw column files. Returns the writer, game ids, missing evals."""
+) -> tuple[_ColumnWriter, list[str], int, int]:
+    """Stream the games into raw column files.
+
+    Returns the writer, the game ids, the positions without evaluation and the games that
+    ended on time."""
     writer = _ColumnWriter(directory)
     game_ids: list[str] = []
     seen: set[str] = set()
     positions = 0
     pending = 0
     without_eval = 0
+    time_forfeits = 0
     legal_total = 0
     buffered: list[tuple[int, GameRows]] = []
 
@@ -282,6 +290,7 @@ def _write_columns(
             seen.add(identifier)
             buffered.append((len(game_ids), rows))
             game_ids.append(identifier)
+            time_forfeits += bool(rows["time_forfeit"].any())
             positions += len(rows["ply"])
             pending += len(rows["ply"])
             if pending >= chunk_positions:
@@ -295,7 +304,7 @@ def _write_columns(
     except BaseException:
         writer.close()
         raise
-    return writer, game_ids, without_eval
+    return writer, game_ids, without_eval, time_forfeits
 
 
 def build_dataset(
@@ -308,6 +317,7 @@ def build_dataset(
     chunk_positions: int = 262_144,
     every: int = 1,
     max_games: int | None = None,
+    disjoint_from: Sequence[Path] = (),
     force: bool = False,
     progress: Progress | None = None,
 ) -> Path:
@@ -323,11 +333,13 @@ def build_dataset(
     ``progress(positions, games)`` is called after each chunk.
 
     Returns ``output``. The previous dataset there is kept (``FileExistsError``) unless
-    ``force``.
+    ``force``. The new one must share no game with the datasets ``disjoint_from``; this is
+    checked before it replaces anything, so a leak leaves the previous dataset as it was.
 
     Raises:
         ValueError: ``every`` or ``max_games`` below 1, unknown partition, no games, a game
             without id or repeated, a reference that is not a train dataset.
+        SplitOverlapError: a game is also in one of ``disjoint_from``.
         PgnError: a stored game is illegal or unreadable.
     """
     if every < 1:
@@ -350,7 +362,7 @@ def build_dataset(
         shutil.rmtree(leftover, ignore_errors=True)
     part.mkdir()
     try:
-        writer, game_ids, without_eval = _write_columns(
+        writer, game_ids, without_eval, time_forfeits = _write_columns(
             pgn, part, workers, chunk_positions, progress, every, max_games
         )
         if not game_ids:
@@ -370,6 +382,7 @@ def build_dataset(
             "games": len(game_ids),
             "positions": positions,
             "positions_without_eval": without_eval,
+            "time_forfeit_games": time_forfeits,
             "game_ids": game_ids,
             "columns": columns,
             "bytes": sum(column["bytes"] for column in columns.values()),
@@ -389,6 +402,7 @@ def build_dataset(
             attach_counts(part, manifest, counts, reference_entry(reference))
         del hashes  # a mapped file cannot be renamed on Windows
         write_json_atomic(part / MANIFEST, manifest)
+        check_disjoint([*disjoint_from, part])
         if output.exists():
             output.replace(old)
         part.replace(output)

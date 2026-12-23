@@ -1,6 +1,6 @@
 """A dataset of positions on disk: one memory-mapped ``.npy`` per column plus a manifest.
 
-Layout of a dataset directory (``format_version`` 1, docs/decisions/0015):
+Layout of a dataset directory (``format_version`` 2, docs/decisions/0015):
 
 * ``manifest.json``: written last; a directory without it is not a dataset.
 * One ``<column>.npy`` per column of ``COLUMNS`` (and ``train_count.npy`` when there is a
@@ -11,7 +11,8 @@ Layout of a dataset directory (``format_version`` 1, docs/decisions/0015):
 Raw target data are kept as they come from the PGN, always **from White's point of view**:
 ``eval_kind`` (none, centipawns or mate), ``eval_value`` (centipawns, or moves to mate with the
 sign of the side that mates) and ``result`` (1, 0, -1). The mixed target is built later from
-them, so lambda and the WDL curve can change without reprocessing.
+them, so lambda and the WDL curve can change without reprocessing. ``time_forfeit`` marks the games
+that ended on the clock (won or drawn: ``result`` tells them apart); nothing is filtered here.
 """
 
 import json
@@ -24,7 +25,7 @@ import numpy as np
 from chess_engine.data.packing import unpack_planes
 from chess_engine.encoding.moves import POLICY_SIZE
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2  # 2 added time_forfeit
 MANIFEST = "manifest.json"
 PARTITIONS = ("train", "val", "test")
 
@@ -43,6 +44,7 @@ COLUMNS: dict[str, tuple[str, tuple[int, ...]]] = {
     "eval_kind": ("uint8", ()),
     "eval_value": ("int32", ()),
     "result": ("int8", ()),
+    "time_forfeit": ("bool", ()),  # the game has Termination "Time forfeit"
     "white_to_move": ("bool", ()),
     "hash": ("uint64", ()),  # position identity (identity.py)
     "game": ("int32", ()),  # index of the game in the source
@@ -161,6 +163,7 @@ class PositionDataset:
             "eval_kind": np.asarray(columns["eval_kind"][rows]),
             "eval_value": np.asarray(columns["eval_value"][rows]),
             "result": np.asarray(columns["result"][rows]),
+            "time_forfeit": np.asarray(columns["time_forfeit"][rows]),
             "white_to_move": np.asarray(columns["white_to_move"][rows]),
         }
         if self.has_reference_counts:
