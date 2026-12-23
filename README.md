@@ -40,12 +40,13 @@ uv run pytest
 Mutation testing (lento; ver `docs/decisions/0004`):
 
 ```
-uv run mutmut run
-uv run python scripts/mutation_report.py
+uv run python scripts/mutation_run.py --base origin/main    # solo los módulos que cambia tu rama
+uv run python scripts/mutation_run.py                       # todo el proyecto
+uv run python scripts/mutation_report.py                    # resumen y mutantes supervivientes
 ```
 
-En Windows, usa `uv run mutmut run --max-children 2`: con el paralelismo por defecto
-aparecen timeouts falsos.
+En Windows, añade `--max-children 2` a `mutation_run.py`: con el paralelismo por defecto
+aparecen timeouts falsos. En el CI, cada PR prueba solo los módulos que cambia; `main`, todos.
 
 ## Encoder
 
