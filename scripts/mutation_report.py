@@ -1,6 +1,6 @@
 """Summarize a finished ``mutmut run`` as Markdown.
 
-Usage (after ``uv run mutmut run``):
+Usage (after ``uv run mutmut run`` or ``scripts/mutation_run.py``):
 
     uv run python scripts/mutation_report.py [--min-score 0.9]
 
@@ -26,6 +26,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--min-score", type=float, default=None)
     args = parser.parse_args()
+
+    if not STATS_FILE.parent.is_dir():
+        print("## Mutation testing (mutmut)\n\nNo mutants were run.")
+        return 0
 
     # Mutant names contain non-ASCII characters (e.g. "ǁ" for methods). Force UTF-8 on
     # both sides so this works on Windows consoles and pipes (cp1252 by default).

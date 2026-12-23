@@ -17,4 +17,6 @@
 - **Por qué**: la cobertura dice qué se ejecuta, no qué se comprueba; mutation testing detecta tests que no fallarían ante un bug. `mutmut` es el más sencillo de integrar con `pytest`.
 - **Portabilidad**: `mutmut` 3 funciona en Linux, macOS y Windows. En Windows no hay `fork`, así que usa `spawn` (un proceso por mutante) y va más lento; cumple la regla de no depender de WSL2.
 - **En CI**: un job aparte en Linux (el más rápido). Al principio solo informa; cuando haya línea base se fija un umbral mínimo de puntuación y pasa a ser bloqueante. Esto se decide en una nota posterior con los números.
-- **Coste**: mutation testing es lento. Si el tiempo de CI se dispara, se limita a los módulos tocados por el PR.
+- **Coste**: mutation testing es lento. Si el tiempo de CI se dispara, se limita a los módulos tocados por el PR. Aplicado el 2026-12-23, cuando la pasada completa superó la media hora:
+  - En un PR, `scripts/mutation_run.py --base` prueba solo los módulos de `src/` que cambian. La batería de tests sigue siendo la completa.
+  - En `main` se siguen probando todos: un test debilitado de un módulo que el PR no toca no se detecta en el PR, pero sí tras el merge.
