@@ -1,12 +1,12 @@
 # 0015 — Dataset de posiciones: formato en disco, identidad, particiones y dataloader
 
 - Fecha: 2026-12-22 (§4 selección de partidas y §7 con el train completo: 2026-12-23)
-- Estado: propuesta
+- Estado: aceptada (2026-12-23)
 - Relacionada: 0002; 0011 §2–§7; 0012 §2; 0013 §6; `SPEC.md` §4 y §5.1
 
 Implementa lo decidido en 0011 (disco local con `.npy` mapeados, planos de `encode_board` empaquetados,
 identidad orientada, vista *novel*, duplicados contados y no tratados). Lo que sigue son las decisiones
-nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9.
+nuevas que hubo que tomar al escribirlo; las que se sometieron a visto bueno están en §9.
 
 ## 1. Formato en disco
 
@@ -23,13 +23,14 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
   | `legal_offsets`, `legal_indices` | `int64`, `int16` | 8 + 2·(legales) | lista de índices legales, longitud variable |
   | `eval_kind`, `eval_value` | `uint8`, `int32` | 5 | ver §2 |
   | `result` | `int8` | 1 | `1`, `0`, `-1` desde las blancas |
+  | `time_forfeit` | `bool` | 1 | la partida acabó por tiempo (§2) |
   | `white_to_move` | `bool` | 1 | bando que mueve |
   | `hash` | `uint64` | 8 | identidad de la posición (§3) |
   | `game`, `ply` | `int32`, `int16` | 6 | partida (índice en el manifiesto) y jugadas anteriores |
   | `train_count` | `uint32` | 4 | repeticiones en train (§5) |
 
-- **Medido**: 233 bytes por posición en la muestra de 1.000 partidas (75.496 posiciones, 17,6 MB). Los
-  planos son el 58 % y las jugadas legales el 26 % (30,2 de media). El train completo (7,6 M de posiciones) ocupa 1,78 GB.
+- **Medido**: 234 bytes por posición (233 en la muestra de 1.000 partidas, antes de `time_forfeit`). Los
+  planos son el 58 % y las jugadas legales el 26 % (30,2 de media). El train completo (7,6 M de posiciones) ocupa 1,79 GB.
 - **Los planos salen de `encode_board`**, no de una segunda implementación; `pack_planes` falla si recibe
   algo que no cabe (plano no binario, reloj que no es `min(c/100, 1)`, repetición 2 sin repetición 1).
   El plano de 50 jugadas se guarda como entero 0–100 y se reconstruye con una tabla `float32(min(c/100, 1))`
@@ -46,10 +47,13 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
 - **Escritura atómica**: todo se escribe en `<nombre>.part/` y se renombra al terminar, con el manifiesto
   dentro y escrito el último. Una ejecución interrumpida (también con Ctrl-C) borra el `.part` y no deja
   nada que parezca completo. Sin `--force`, no se sustituye un dataset existente.
-- **Manifiesto** (`format_version: 1`): nombre, partición, origen (`file`, bytes y SHA-256 del `.pgn.zst`
+- **Manifiesto** (`format_version: 2`): nombre, partición, origen (`file`, bytes y SHA-256 del `.pgn.zst`
   de partidas, sin rutas locales), recuento de partidas y posiciones, posiciones sin evaluación,
-  identificadores de partida, y por columna fichero, tipo, forma y bytes. En train, también los duplicados
+  partidas acabadas por tiempo (`time_forfeit_games`), identificadores de partida, y por columna fichero, tipo, forma y bytes. En train, también los duplicados
   (posiciones distintas y repetición máxima); en val y test con referencia, la referencia (§5).
+- **Versión 2**: al añadir `time_forfeit` se sube `format_version`, y un dataset de la versión 1 no se abre:
+  hay que reconstruirlo. La alternativa (aceptarlo y tratar la columna como opcional) dejaría que un
+  entrenamiento que pondera por ella funcionase en silencio sin ponderar nada.
 
 ## 2. Datos en bruto del objetivo y alineación de la evaluación
 
@@ -63,6 +67,12 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
   que sabe `white_to_move`. El comentario de la última jugada no corresponde a ninguna posición guardada.
   Hay un test con una partida escrita a mano (`0.30`, `0.25`, `-0.10`, `#3`, `#-2`).
 - **Medido**: en la muestra, 1.003 de 75.496 posiciones no tienen evaluación (las 1.000 iniciales y 3 más).
+- **Partidas perdidas por tiempo** (decidido 2026-12-23; 0013 §3 lo dejaba para este paso): la columna
+  `time_forfeit` es verdadera en todas las posiciones de una partida con `Termination "Time forfeit"`,
+  también en las tablas por tiempo (`result` las distingue). **No se filtra ni se pondera**: se decidirá al
+  entrenar. Medido en las 100.000 partidas de train: 19.510 acaban por tiempo (19,5 %). Al revisar la PR se
+  midió además que en el 17,5 % de ellas la última evaluación daba al ganador 1,5 peones o más por detrás,
+  frente al 0,2 % en las que acaban de forma normal: en esas, `result` dice poco de la posición.
 
 ## 3. Identidad de posición
 
@@ -87,9 +97,10 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
   `check_disjoint` compara los identificadores de partida de los manifiestos y **falla** con el
   identificador y los dos datasets si una partida está en dos. Dentro de un mismo fichero, una partida
   repetida también es un error al construir.
-- **El script** (`scripts/build_dataset.py`) comprueba contra los datasets listados en `disjoint_from` al
-  terminar; si hay fuga, **borra el dataset que acaba de crear** y sale con código 1. Prefiero que no quede
-  un dataset con fuga a mano a que alguien lo use sin leer el aviso.
+- **Antes de sustituir nada**: `build_dataset(..., disjoint_from=...)` hace la comprobación sobre el dataset
+  recién escrito en `.part/`, antes de renombrarlo. Si hay fuga, se borra el nuevo y **el anterior se
+  conserva** (también con `--force`); el script sale con código 1. Prefiero que no quede un dataset con fuga
+  a mano a que alguien lo use sin leer el aviso.
 - **Test protegido**: `open_dataset` lanza `TestPartitionLockedError` salvo con `allow_test=True`. Construir
   la partición test o marcarle la referencia no la abre (solo lee `hash.npy` y los manifiestos). Es una
   barrera contra el descuido, no contra quien edite el manifiesto.
@@ -145,9 +156,10 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
 
 ## 7. Medidas (datos reales; Windows 11, RTX 5080, 24 hilos, 64 GB)
 
-- **Construcción del train completo** (100.000 partidas, 7.638.964 posiciones), 8 procesos: **101 s**,
-  1.780 MB, pico de memoria del proceso principal 2,15 GB (incluye las páginas de los ficheros mapeados).
-- **Validación** (5.000 partidas, 1 de cada 8 de la reserva de octubre): 386.875 posiciones, 90 MB, 6 s.
+- **Construcción del train completo** (100.000 partidas, 7.638.964 posiciones), 8 procesos: **127 s**
+  (101 s en la ejecución anterior, sin `time_forfeit`), 1.788 MB, pico de memoria del proceso principal 2,15 GB (incluye las páginas de los ficheros mapeados).
+- **Validación** (5.000 partidas, 1 de cada 8 de la reserva de octubre): 386.875 posiciones, 90 MB, 8 s; 1.030 partidas acaban
+  por tiempo.
 - **Muestra de 1.000 partidas** (75.496 posiciones): 8,9 s con 1 proceso, 3,1 s con 4 y 2,4 s con 12. Con 1
   proceso el perfil (`cProfile`) reparte: generar y numerar las jugadas legales ~37 %, `encode_board` ~29 %,
   leer el PGN ~14 %, leer `[%eval]` ~12 %. No hay un cuello de botella único que optimizar.
@@ -194,9 +206,9 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
 - El comportamiento con la caché fría del disco y en macOS (solo se ha ejecutado en Windows; el CI cubre
   Linux y macOS con los tests, pero sin medir).
 - El efecto del dataloader sobre el ritmo real de entrenamiento: aún no hay bucle de entrenamiento.
-- La cabecera `Termination` no se guarda (ver §9).
+- Las medidas del dataloader son anteriores a `time_forfeit` (1 byte más por posición); no se repitieron.
 
-## 9. Para el visto bueno
+## 9. Aprobado por el usuario (2026-12-23)
 
 1. **Un valor + un tipo** para la evaluación (`eval_kind`, `eval_value`), en vez de dos columnas (centipeones y
    mate) o valores mágicos.
@@ -204,12 +216,10 @@ nuevas que hubo que tomar al escribirlo; las que piden visto bueno están en §9
    menos; a cambio no hay que reprocesar para probar otro tope.
 3. **Identidad = hash `splitmix64` de los 136 bytes de planos**, y no se reutiliza entre versiones del encoder.
 4. **136 bytes de planos** (no 98 con *bitboards*).
-5. **Borrar el dataset recién creado si hay fuga entre particiones.**
+5. **Borrar el dataset recién creado si hay fuga entre particiones**, conservando el anterior.
 6. **`num_workers=0` por defecto** en el entrenamiento, según las medidas de §7.
    En CUDA, `unpack_on="device"`.
-7. **`Termination`**: 0013 §3 deja para este paso decidir si las derrotas por tiempo se ponderan o filtran. No
-   guardo la cabecera. Añadirla es una columna de 1 byte y subir `format_version`; se decide con los datos
-   reales (cuántas hay en train) y el coste de reconstruir es de unos minutos.
+7. **`Termination`**: se guarda como `time_forfeit` (§2), sin filtrar ni ponderar.
 8. **`iter_games` no se usa en la construcción**: se separa el texto de cada partida (`split_games`) en el
    proceso principal y se interpreta en los trabajadores, con la misma comprobación (`PgnError` ante errores).
    Así se puede paralelizar; el comportamiento ante partidas ilegales es el mismo.
