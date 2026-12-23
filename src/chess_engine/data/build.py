@@ -143,12 +143,20 @@ def process_games(texts: list[str]) -> list[tuple[str | None, GameRows]]:
     return [(game_id(game.headers), game_rows(game)) for game in games]
 
 
-def _tasks(pgn: Path) -> Iterator[list[str]]:
-    """The stored games as lists of ``GAMES_PER_TASK`` texts, read in streaming."""
+def _tasks(pgn: Path, every: int, max_games: int | None) -> Iterator[list[str]]:
+    """The taken games (the 1st, the 1 + K-th... up to ``max_games``) as lists of
+    ``GAMES_PER_TASK`` texts, read in streaming. The games that are not taken are only split,
+    never parsed, and reading stops as soon as the maximum is reached."""
     batch: list[str] = []
+    taken = 0
     with pgn.open("rb") as handle:
         reader = zstandard.ZstdDecompressor().stream_reader(handle, read_across_frames=True)
-        for raw in split_games(reader):
+        for number, raw in enumerate(split_games(reader)):
+            if number % every:
+                continue
+            if max_games is not None and taken >= max_games:
+                break
+            taken += 1
             batch.append(raw.raw.decode("utf-8"))
             if len(batch) == GAMES_PER_TASK:
                 yield batch
@@ -157,17 +165,19 @@ def _tasks(pgn: Path) -> Iterator[list[str]]:
         yield batch
 
 
-def _processed(pgn: Path, workers: int) -> Iterator[tuple[str | None, GameRows]]:
+def _processed(
+    pgn: Path, workers: int, every: int, max_games: int | None
+) -> Iterator[tuple[str | None, GameRows]]:
     """``process_games`` over the whole file, in order, in this process or in ``workers``."""
     if workers <= 1:
-        for task in _tasks(pgn):
+        for task in _tasks(pgn, every, max_games):
             yield from process_games(task)
         return
     pending: deque[Future[list[tuple[str | None, GameRows]]]] = deque()
     context = get_context("spawn")  # the only start method of Windows and macOS
     with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
         try:
-            for task in _tasks(pgn):
+            for task in _tasks(pgn, every, max_games):
                 pending.append(pool.submit(process_games, task))
                 if len(pending) >= 2 * workers:
                     yield from pending.popleft().result()
@@ -229,7 +239,13 @@ def _sha256(path: Path) -> str:
 
 
 def _write_columns(
-    pgn: Path, directory: Path, workers: int, chunk_positions: int, progress: Progress | None
+    pgn: Path,
+    directory: Path,
+    workers: int,
+    chunk_positions: int,
+    progress: Progress | None,
+    every: int,
+    max_games: int | None,
 ) -> tuple[_ColumnWriter, list[str], int]:
     """Stream the games into raw column files. Returns the writer, game ids, missing evals."""
     writer = _ColumnWriter(directory)
@@ -258,7 +274,7 @@ def _write_columns(
         pending = 0
 
     try:
-        for identifier, rows in _processed(pgn, workers):
+        for identifier, rows in _processed(pgn, workers, every, max_games):
             if identifier is None:
                 raise ValueError("a stored game has no Lichess id in its Site header")
             if identifier in seen:
@@ -290,6 +306,8 @@ def build_dataset(
     reference: Path | None = None,
     workers: int = 1,
     chunk_positions: int = 262_144,
+    every: int = 1,
+    max_games: int | None = None,
     force: bool = False,
     progress: Progress | None = None,
 ) -> Path:
@@ -299,16 +317,23 @@ def build_dataset(
     counts how often each position occurs in itself; a val or test dataset gets the same counts
     against ``reference`` (a train dataset) when it is given. ``workers`` > 1 parses and encodes
     games in that many ``spawn`` processes; the output does not depend on it, nor on
-    ``chunk_positions``. ``progress(positions, games)`` is called after each chunk.
+    ``chunk_positions``. ``every`` and ``max_games`` take one game in every ``every`` (the 1st,
+    the 1 + K-th...) in file order, at most ``max_games``: a pool of games spread over a long
+    stretch becomes a smaller partition that is spread over all of it.
+    ``progress(positions, games)`` is called after each chunk.
 
     Returns ``output``. The previous dataset there is kept (``FileExistsError``) unless
     ``force``.
 
     Raises:
-        ValueError: unknown partition, no games, a game without id or repeated, a reference that
-            is not a train dataset.
+        ValueError: ``every`` or ``max_games`` below 1, unknown partition, no games, a game
+            without id or repeated, a reference that is not a train dataset.
         PgnError: a stored game is illegal or unreadable.
     """
+    if every < 1:
+        raise ValueError(f"every must be at least 1: {every}")
+    if max_games is not None and max_games < 1:
+        raise ValueError(f"max_games must be at least 1: {max_games}")
     if partition not in PARTITIONS:
         raise ValueError(f"unknown partition {partition!r}; expected one of {PARTITIONS}")
     if partition == "train" and reference is not None:
@@ -326,7 +351,7 @@ def build_dataset(
     part.mkdir()
     try:
         writer, game_ids, without_eval = _write_columns(
-            pgn, part, workers, chunk_positions, progress
+            pgn, part, workers, chunk_positions, progress, every, max_games
         )
         if not game_ids:
             raise ValueError(f"{pgn.name} has no games")
@@ -341,6 +366,7 @@ def build_dataset(
                 "bytes": pgn.stat().st_size,
                 "sha256": _sha256(pgn),
             },
+            "selection": {"every": every, "max_games": max_games},
             "games": len(game_ids),
             "positions": positions,
             "positions_without_eval": without_eval,

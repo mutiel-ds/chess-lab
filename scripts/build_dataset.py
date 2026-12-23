@@ -10,6 +10,8 @@ Reads ``<data dir>/raw/<source>.pgn.zst`` (written by ``scripts/fetch_games.py``
 ``chess_engine.data.dataset``). A val or test config names the processed train it is compared
 with (``reference``, for the novel view) and the datasets it must share no game with
 (``disjoint_from``); a game found in two of them is an error and the new dataset is removed.
+``every`` and ``max_games`` take one game in every K of a larger pool, at most N, so that the
+partition is spread over the whole file.
 The data directory comes from ``--data-dir``, ``CHESS_LAB_DATA_DIR`` or ``data_dir`` in
 ``configs/local.yaml`` (default: ``data/`` in the repository root). Existing results are kept
 unless ``--force`` is given.
@@ -80,6 +82,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             reference=reference,
             workers=workers,
             chunk_positions=config.chunk_positions,
+            every=config.every,
+            max_games=config.max_games,
             force=args.force,
             progress=show,
         )

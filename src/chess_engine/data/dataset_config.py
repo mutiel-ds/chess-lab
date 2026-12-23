@@ -19,6 +19,8 @@ _KEYS = {
     "disjoint_from",
     "workers",
     "chunk_positions",
+    "every",
+    "max_games",
 }
 DEFAULT_CHUNK_POSITIONS = 262_144
 
@@ -50,6 +52,8 @@ class DatasetConfig:
     disjoint_from: tuple[str, ...] = ()
     workers: int = 1
     chunk_positions: int = DEFAULT_CHUNK_POSITIONS
+    every: int = 1  # take one game in every K of the source, in file order
+    max_games: int | None = None  # and at most this many
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any]) -> "DatasetConfig":
@@ -83,6 +87,10 @@ class DatasetConfig:
             chunk_positions=_positive(
                 "chunk_positions", data.get("chunk_positions", DEFAULT_CHUNK_POSITIONS)
             ),
+            every=_positive("every", data.get("every", 1)),
+            max_games=None
+            if data.get("max_games") is None
+            else _positive("max_games", data["max_games"]),
         )
 
     @classmethod
