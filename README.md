@@ -6,7 +6,7 @@ Los objetivos, la arquitectura y los hitos están en [`SPEC.md`](SPEC.md); las d
 
 Estado: hito 1 (base) terminado; hito 2 (supervisado) en construcción. Por ahora hay un jugador aleatorio, un alfa-beta de referencia,
 una arena, un adaptador UCI, un envoltorio de `fastchess` para medir contra Stockfish, el encoder, un
-lector de partidas de Lichess y la red (todavía sin entrenar).
+lector de partidas de Lichess, la red (todavía sin entrenar) y un jugador que elige con ella, sin búsqueda.
 
 ## Instalación
 
@@ -86,6 +86,21 @@ ResNet de 6 bloques y 64 filtros (531.028 parámetros), con cabeza de policy (41
 logits: victoria, tablas, derrota). Se construye desde `configs/models/resnet6x64.yaml` con
 `build_network`, y los checkpoints no dependen del dispositivo. Todavía no está entrenada. Ver
 [`docs/decisions/0014`](docs/decisions/0014-red-del-hito-2.md).
+
+## Jugador con red
+
+Juega la jugada legal más probable según la policy, sin búsqueda. Con `--temperature` mayor que 0 sortea
+la jugada según sus probabilidades, y `--seed` hace repetible el sorteo. Para probarlo antes de entrenar,
+con pesos aleatorios (juega legal, pero no tiene ninguna fuerza que medir):
+
+```
+uv run python scripts/init_checkpoint.py configs/models/resnet6x64.yaml --seed 0
+uv run python scripts/arena.py configs/arena/network_vs_random.yaml
+uv run python -m chess_engine.uci --player network --checkpoint checkpoints/resnet6x64_seed0.pt
+```
+
+El último comando lo arranca como motor UCI. Ver
+[`docs/decisions/0016`](docs/decisions/0016-jugador-de-red-sin-busqueda.md).
 
 ## Arena
 
