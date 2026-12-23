@@ -46,6 +46,7 @@ def game_text(
     game_id: str,
     result: str = "1-0",
     evals: Sequence[str | None] | None = None,
+    termination: str | None = "Normal",
 ) -> str:
     """One Lichess-style game. ``evals[i]`` goes in the comment of move ``i`` (white's POV)."""
     headers = [
@@ -55,9 +56,9 @@ def game_text(
         ("WhiteElo", "2200"),
         ("BlackElo", "2150"),
         ("TimeControl", "300+3"),
-        ("Termination", "Normal"),
+        ("Termination", termination),
     ]
-    lines = [f'[{tag} "{value}"]' for tag, value in headers]
+    lines = [f'[{tag} "{value}"]' for tag, value in headers if value is not None]
     parts = []
     for ply, san in enumerate(sans):
         move = f"{ply // 2 + 1}. {san}" if ply % 2 == 0 else san
@@ -97,10 +98,11 @@ class Spec(NamedTuple):
     sans: list[str]
     result: str
     evals: list[str | None]
+    termination: str | None = "Normal"  # None leaves the header out
 
     @property
     def text(self) -> str:
-        return game_text(self.sans, self.game_id, self.result, self.evals)
+        return game_text(self.sans, self.game_id, self.result, self.evals, self.termination)
 
 
 def special_specs() -> list[Spec]:

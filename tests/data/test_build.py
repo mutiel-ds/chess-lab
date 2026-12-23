@@ -138,7 +138,7 @@ def test_the_manifest_describes_the_dataset(tmp_path, train_specs):
     path = build_dataset(pgn, tmp_path / "lichess_train", partition="train")
 
     manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["format_version"] == 1
+    assert manifest["format_version"] == 2
     assert manifest["name"] == "lichess_train"
     assert manifest["partition"] == "train"
     assert manifest["source"] == {

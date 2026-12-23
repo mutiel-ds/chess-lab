@@ -118,6 +118,24 @@ def test_a_game_in_two_partitions_fails_and_removes_the_new_dataset(tmp_path, ca
     assert processed(tmp_path, "mini_train").exists()
 
 
+def test_a_forced_rebuild_that_leaks_keeps_the_previous_dataset(tmp_path, capsys, raw_dir):
+    shared = Spec("sharedgm", ["e4", "e5"], "1-0", [None, None])
+    raw(tmp_path, "t", [*random_specs(60, 2), shared])
+    raw(tmp_path, "v", random_specs(70, 2))
+    assert run(tmp_path, config(tmp_path, "mini_train", source="t")) == 0
+    cfg = config(tmp_path, "mini_val", source="v", partition="val", disjoint_from=["mini_train"])
+    assert run(tmp_path, cfg) == 0
+    output = processed(tmp_path, "mini_val")
+    before = {p.name: p.read_bytes() for p in output.iterdir()}
+    raw(tmp_path, "v", [shared, *random_specs(80, 2)])
+
+    assert run(tmp_path, cfg, "--force") == 1
+
+    assert "sharedgm" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in output.iterdir()} == before
+    assert sorted(p.name for p in output.parent.iterdir()) == ["mini_train", "mini_val"]
+
+
 def test_a_missing_reference_or_source_is_an_error_that_says_what_to_do(tmp_path, capsys, raw_dir):
     raw(tmp_path, "v", random_specs(80, 2))
 

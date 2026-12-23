@@ -49,6 +49,7 @@ def test_a_batch_has_named_tensors_with_the_documented_shapes_and_dtypes(dataset
         "result": torch.int8,
         "white_to_move": torch.bool,
         "train_count": torch.int64,
+        "time_forfeit": torch.bool,
     }
     for name, dtype in expected.items():
         assert batch[name].shape == (32,), name
