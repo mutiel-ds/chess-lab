@@ -3,9 +3,9 @@
 import chess
 import numpy as np
 import pytest
-from chess_engine.data.packing import PACKED_BYTES, pack_planes, unpack_planes
 from dataset_helpers import KNIGHT_SHUFFLE, SPECIAL_GAMES, random_sans, replay
 
+from chess_engine.data.packing import PACKED_BYTES, pack_planes, unpack_planes
 from chess_engine.encoding.planes import encode_board
 
 
