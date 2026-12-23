@@ -60,8 +60,13 @@ def test_help_documents_the_options(capsys):
 
     assert exit_info.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "--seed SEED seed of the random player --depth DEPTH search depth of alphabeta" in text
-    assert "{alphabeta,random}" in text
+    assert (
+        "--seed SEED seed of the random or network player "
+        "--depth DEPTH search depth of alphabeta" in text
+    )
+    assert "{alphabeta,network,random}" in text
+    for option in ("--checkpoint", "--device", "--temperature"):
+        assert option in text
 
 
 def test_unknown_player_lists_the_choices(capsys):
@@ -82,4 +87,4 @@ def test_depth_for_the_random_player_reports_the_reason(capsys):
     with pytest.raises(SystemExit):
         run("--player", "random", "--depth", "2")
 
-    assert "Invalid options for player 'random'" in capsys.readouterr().err
+    assert "--depth only applies to --player alphabeta" in capsys.readouterr().err

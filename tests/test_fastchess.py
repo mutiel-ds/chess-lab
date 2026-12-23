@@ -600,7 +600,10 @@ def test_engine_entry_errors_name_the_culprit():
         fastchess.engine_from_spec({"type": "stockfish"})
     with pytest.raises(
         ValueError,
-        match=r"^Unknown engine type 'lc0'; known: \['alphabeta', 'random', 'stockfish'\]$",
+        match=(
+            r"^Unknown engine type 'lc0'; "
+            r"known: \['alphabeta', 'random', 'network', 'stockfish'\]$"
+        ),
     ):
         fastchess.engine_from_spec({"type": "lc0"})
     with pytest.raises(
