@@ -114,7 +114,26 @@ fuerza que medir**.
 
 ## 9. Comprobación real
 
-LATENCIA
+### Latencia por jugada
+
+`select_move` con `resnet6x64` (531.028 parámetros, pesos aleatorios), lote de 1, 200 posiciones de
+partidas aleatorias (10 a 80 medias jugadas, las mismas en todas las pasadas), tras 20 de
+calentamiento. Windows 11, Intel Core Ultra 9 275HX, RTX 5080 Laptop, PyTorch 2.16.0+cu132,
+Python 3.13.17. Tres pasadas; rango de las medianas y de los percentiles 95:
+
+| Dispositivo | Hilos de PyTorch | Mediana | p95 |
+|---|---|---|---|
+| CUDA | 24 (por defecto) | 2,0 a 2,6 ms | 2,8 a 3,5 ms |
+| CPU | 8 | 1,3 a 1,4 ms | 2,1 a 2,3 ms |
+| CPU | 1 | 1,9 a 2,3 ms | 2,1 a 3,2 ms |
+| CPU | 24 (por defecto) | 16 a 39 ms | 64 a 92 ms |
+
+- **Con el número de hilos por defecto, la CPU es de 10 a 30 veces más lenta y muy irregular** en este
+  equipo. No se ha investigado la causa (es un procesador con núcleos de dos tipos). El código no fija
+  los hilos: queda por decidir.
+- Con una red tan pequeña y lotes de 1, CUDA no gana a la CPU. No dice nada de lotes grandes ni de
+  redes mayores.
+- No era una máquina aislada: había otras sesiones de trabajo abiertas.
 
 - Arena (`configs/arena/network_vs_random.yaml`, 5 pares, `resnet6x64` con pesos aleatorios, CUDA):
   10 partidas legales de principio a fin, sin jugadas ilegales ni errores. Resultado no informativo
