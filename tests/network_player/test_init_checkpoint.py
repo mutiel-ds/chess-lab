@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import torch
 import yaml
-from chess_engine.players.network_player import load_network_player
 from netsupport import TINY_CONFIG
 
 from chess_engine.models import load_checkpoint
+from chess_engine.players.network_player import load_network_player
 
 ROOT = Path(__file__).resolve().parents[2]
 
