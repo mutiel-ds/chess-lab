@@ -40,7 +40,7 @@ motivo que falla, en este orden, y el manifiesto los lista todos (con 0 si no oc
 | Motivo | Descarta |
 |---|---|
 | `not_standard` | `Variant` distinta de `Standard`, o con `FEN` / `SetUp "1"` |
-| `no_site` | `Site` que no es `https://lichess.org/<id>` |
+| `no_site` | `Site` que no es `https://lichess.org/<id>` ni `https://lichess.org/game/<id>` (formato de los volcados desde 2026-10) |
 | `elo_missing` | `WhiteElo` o `BlackElo` ausente, `?` o no numérico |
 | `elo_too_low` | alguno de los dos ≤ 2000 (estrictamente mayores) |
 | `bot` | `WhiteTitle` o `BlackTitle` en `exclude_titles` (por defecto `BOT`) |
