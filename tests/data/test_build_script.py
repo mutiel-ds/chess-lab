@@ -190,7 +190,7 @@ def test_the_shipped_configs_follow_the_decided_partitions():
     assert (train.partition, val.partition, test.partition) == ("train", "val", "test")
     assert train.source == train.name  # processed/<name> from raw/<source>.pgn.zst
     assert (val.source, test.source) == ("lichess_2026-10_pool", "lichess_2026-11_pool")
-    # Proposal, pending the user's approval (docs/decisions/0015): 1 of every 8, at most 5,000.
+    # Decided "for now" (docs/decisions/0015 §4): 1 of every 8, at most 5,000.
     for cfg in (val, test):
         assert (cfg.every, cfg.max_games) == (8, 5000)
     assert (train.every, train.max_games) == (1, None)

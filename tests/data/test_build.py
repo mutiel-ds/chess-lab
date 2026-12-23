@@ -7,9 +7,6 @@ from collections import Counter
 
 import numpy as np
 import pytest
-from chess_engine.data.build import EVAL_CP, EVAL_MATE, EVAL_NONE, build_dataset
-from chess_engine.data.dataset import open_dataset
-from chess_engine.data.identity import position_hash
 from dataset_helpers import (
     EVAL_COMMENTS,
     EVAL_GAME,
@@ -19,6 +16,9 @@ from dataset_helpers import (
     write_specs,
 )
 
+from chess_engine.data.build import EVAL_CP, EVAL_MATE, EVAL_NONE, build_dataset
+from chess_engine.data.dataset import open_dataset
+from chess_engine.data.identity import position_hash
 from chess_engine.data.lichess import PgnError
 from chess_engine.encoding.moves import POLICY_SIZE, legal_mask, move_to_index
 from chess_engine.encoding.planes import encode_board
