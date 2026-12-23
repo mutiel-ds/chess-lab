@@ -1,0 +1,11 @@
+# Positions of the games of this partition (docs/decisions/0011 and 0015).
+# uv run python scripts/build_dataset.py configs/data/datasets/lichess_2026-11_test.yaml
+name: lichess_2026-11_test
+source: lichess_2026-11_pool  # <data dir>/raw/<source>.pgn.zst: a pool of 40,000 games, written by scripts/fetch_games.py
+partition: test
+reference: lichess_2026-09_train  # train used for the novel view (0011 §5)
+disjoint_from: [lichess_2026-09_train, lichess_2026-10_val]
+workers: 8  # processes that encode games (0015 §7); --workers overrides
+chunk_positions: 262144
+every: 8          # 1 game in every 8, in file order, and at most 5,000: the partition spans the
+max_games: 5000   # whole pool and not its first hours (0015 §4, decided for now)

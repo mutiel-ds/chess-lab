@@ -173,3 +173,25 @@ def serve() -> Iterator[Callable[..., tuple[str, Plan]]]:
     for server in servers:
         server.shutdown()
         server.server_close()
+
+
+# --- datasets of positions (step 5) -----------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def train_specs():
+    from dataset_helpers import random_specs, special_specs
+
+    return special_specs() + random_specs(100, 6)
+
+
+@pytest.fixture(scope="session")
+def train_dir(tmp_path_factory, train_specs):
+    """A built train dataset: special games (castling, en passant, promotions...) plus random."""
+    from dataset_helpers import write_specs
+
+    from chess_engine.data.build import build_dataset
+
+    root = tmp_path_factory.mktemp("train")
+    pgn = write_specs(root / "train.pgn.zst", train_specs)
+    return build_dataset(pgn, root / "lichess_train", partition="train")
