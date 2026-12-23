@@ -1,0 +1,14 @@
+# Smoke test of the network player: a checkpoint with random weights (not trained) against the
+# random player. Create the checkpoint first:
+#   uv run python scripts/init_checkpoint.py configs/models/resnet6x64.yaml --seed 0
+# It checks that the whole path works (registry, arena, legal moves). It says nothing about
+# strength, and its result does not go in the README.
+seed: 20261222
+players:  # the first one is the player under test, the second one the opponent
+  - {type: network, checkpoint: checkpoints/resnet6x64_seed0.pt, device: auto, name: net_random_init}
+  - {type: random}
+openings: openings/openings.epd
+pairs: 5
+claim_draws: true
+control: "red sin entrenar (pesos aleatorios, seed 0), sin búsqueda, jugada más probable; aleatorio sin búsqueda; sin límite de tiempo"
+output_dir: results/network_vs_random

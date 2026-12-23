@@ -126,11 +126,20 @@ def build_command(binary: Path, config: MatchConfig, pgn: Path) -> list[str]:
     return command
 
 
-_OURS = {"alphabeta": ("depth",), "random": ("seed",)}
+_OURS = {
+    "alphabeta": ("depth",),
+    "random": ("seed",),
+    "network": ("checkpoint", "device", "temperature", "seed"),
+}
 
 
-def engine_from_spec(spec: Mapping[str, Any], stockfish: Path | None = None) -> EngineSpec:
+def engine_from_spec(
+    spec: Mapping[str, Any], stockfish: Path | None = None, root: Path | None = None
+) -> EngineSpec:
     """Engine of a YAML entry: one of ours (via the UCI adapter) or Stockfish.
+
+    A relative ``checkpoint`` is resolved against ``root`` (fastchess runs the engines from its
+    output folder, so it has to be an absolute path by then).
 
     Raises:
         ValueError: unknown type, options the type does not accept, or Stockfish without a path.
@@ -151,10 +160,26 @@ def engine_from_spec(spec: Mapping[str, Any], stockfish: Path | None = None) -> 
     unknown = sorted(set(entry) - set(_OURS[kind]))
     if unknown:
         raise ValueError(f"Unknown keys for {kind}: {unknown}; accepted: {list(_OURS[kind])}")
+    if kind == "network":
+        entry["checkpoint"] = _checkpoint_path(entry.get("checkpoint"), root)
     args = ["-m", "chess_engine.uci", "--player", kind]
     for key, value in entry.items():
         args += [f"--{key}", str(value)]
     return EngineSpec(name=name, cmd=sys.executable, args=tuple(args), tc=tc)
+
+
+def _checkpoint_path(value: object, root: Path | None) -> str:
+    if not value:
+        raise ValueError("network needs a checkpoint (the path of a .pt file)")
+    path = Path(str(value))
+    if root is not None and not path.is_absolute():
+        path = root / path
+    if not path.is_file():
+        raise ValueError(f"Checkpoint not found: {path}")
+    if any(character.isspace() for character in str(path)):
+        # fastchess splits args= on spaces and there is no way to quote them.
+        raise ValueError(f"The checkpoint path must not contain spaces (fastchess args): {path}")
+    return str(path)
 
 
 # --- PGN --------------------------------------------------------------------------------------

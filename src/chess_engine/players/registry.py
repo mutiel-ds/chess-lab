@@ -17,9 +17,32 @@ def _alphabeta(_default_seed: int, *, depth: int = 3, quiescence: bool = True) -
     return AlphaBetaPlayer(depth=depth, quiescence=quiescence)
 
 
+def _network(
+    default_seed: int,
+    *,
+    checkpoint: str,
+    device: str = "auto",
+    temperature: float = 0.0,
+    seed: int | None = None,
+) -> Player:
+    # Imported here: the baselines must start without loading PyTorch.
+    from chess_engine.players.network_player import load_network_player
+
+    return load_network_player(
+        checkpoint,
+        device=device,
+        temperature=temperature,
+        seed=default_seed if seed is None else seed,
+    )
+
+
 # A factory receives the seed derived from the experiment seed, plus the options
 # of the config entry as keyword arguments.
-FACTORIES: dict[str, Callable[..., Player]] = {"random": _random, "alphabeta": _alphabeta}
+FACTORIES: dict[str, Callable[..., Player]] = {
+    "random": _random,
+    "alphabeta": _alphabeta,
+    "network": _network,
+}
 
 
 def create_player(spec: Mapping[str, Any], default_seed: int) -> Player:
